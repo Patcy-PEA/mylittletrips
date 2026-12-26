@@ -118,7 +118,7 @@ const nextTrip = () => S.trips.filter(t => phase(t) !== 'past').sort((a, b) => a
 const chars = t => t.members.map(m => m.char);
 
 function seed() {
-  const me = { sp: 'i7', pet: 'c10' };
+  const me = { sp: 'i7', pet: 'm14' };
   const june = { sp: 'i2', top: 't14', bot: 't36' };
   const ploy = { sp: 'i7', hairc: 'c4', hat: 'g6', top: 'i14', bot: 'i34', pet: 'a8' };
   S = { user: { name: 'มินท์', char: me }, favs: ['moon-butter', 'matcha-hanok', 'dalbit', 'usagi', 'bap-sang', 'khaosoi', 'song-wat', 'cheonggye'], trips: [], pages: [], polas: [] };
@@ -161,7 +161,9 @@ function safeTrip(r) {
 const pack = t => { const { name, city, start, end, travelers, budget, prefs, members, days } = t; const gp = [...new Set(days.flatMap(itemsOf).map(x => x.pid))].map(i => PLACE[i]).filter(p => p?.g).map(safeG), s = JSON.stringify({ oid: t.oid || t.id, name, city, start, end, travelers, with: t.with, budget, prefs, members, days, gp, own: CITIES[city].own ? safeCity(CITIES[city]) : undefined, moments: packMo(t) }); return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unpack = s => { try { return safeTrip(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))))); } catch { return null; } };
 
-function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; } if (!S?.user || !Array.isArray(S.trips)) seed(); Object.values(S.cities || {}).forEach(registerCity); Object.values(S.gp || {}).forEach(registerG); }
+/** น้องตัวตั้งต้นเดิมเป็นแมวขาว เปลี่ยนเป็นเฟรนช์บูลด็อกครีมให้ครั้งเดียว หลังจากนั้นเลือกแมวกลับได้ */
+function newPet() { if (S.pup) return; S.pup = 1; [S.user, ...S.trips.flatMap(t => t.members || [])].forEach(m => { if (m.char?.pet === 'c10') m.char.pet = 'm14'; }); save(); }
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; } if (!S?.user || !Array.isArray(S.trips)) seed(); newPet(); Object.values(S.cities || {}).forEach(registerCity); Object.values(S.gp || {}).forEach(registerG); }
 
 // ---------- Components ----------
 const img = (n, w, alt = '', cls = '', scene = 'cafe') => `<img class="ph ${cls}" src="${n < 0 ? Pixel.scene(scene) : photoUrl(n, w)}" alt="${esc(alt)}" loading="lazy" data-scene="${scene}">`;

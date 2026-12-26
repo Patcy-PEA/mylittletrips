@@ -24,7 +24,7 @@ VIEWS.install = () => {
   const k = insFor || myKind(), on = isApp();
   return { title: 'ติดตั้งแอป', back: '#/profile', html: `<section class="install">${homeScreen()}<div class="ins-t"><h1><span class="nb">พา little trip</span> <span class="nb">ไปอยู่บนหน้าจอ</span></h1>
     <p>${on ? 'เครื่องนี้ติดตั้งแล้ว เปิดจากไอคอนบนหน้าจอได้เลย' : 'แตะไอคอนแล้วเข้าทริปได้เลย เปิดเต็มจอ ไม่ต้องหาลิงก์ ใช้ฟรี ไม่ต้องล็อกอิน'}</p>
-    ${on ? link('ไปดูทริปของฉัน', '#/trips', { icon: 'suitcase' }) : btn('ติดตั้งแอป', 'install', { icon: 'download' })}
+    ${on ? link('ไปดูทริปของฉัน', '#/trips', { icon: 'suitcase' }) : btn('ติดตั้งแอป', 'install', { icon: 'download', kind: 'soft' })}
     ${chatWarn()}</div></section>
     ${on ? '' : section('วิธีติดตั้ง', `<div class="chips" role="group" aria-label="เลือกเครื่อง">${Object.entries(HOWTO).map(([x, [n]]) => chip(n, x === k, 'insFor', { k: x })).join('')}</div>${howto(k)}`)}
     ${section('รู้ไว้ก่อนจดทริป', `<ul class="paper-card ins-note"><li><b>บันทึกให้เอง</b> แต่เก็บในเครื่องนี้เท่านั้น ย้ายเครื่องได้ด้วยไฟล์จากปุ่ม “สำรองข้อมูล” ในหน้า Profile</li>${k === 'ios' ? '<li><b>บน iPhone ติดตั้งก่อนเริ่มจด</b> แอปบนหน้าจอโฮมเก็บข้อมูลแยกจาก Safari แล้วเปิดจากไอคอนตอนมีเน็ตหนึ่งครั้งก่อนออกเดินทาง</li>' : ''}<li><b>ล้างข้อมูลเบราว์เซอร์หรือลบแอป</b> ทริปที่จดไว้อาจหายไปด้วย</li><li><b>ไม่มีเน็ตก็เปิดได้</b> เปิดตอนมีเน็ตครั้งแรกจนขึ้นว่า “พร้อมใช้แบบออฟไลน์แล้ว” จากนั้นดูและแก้ทริปได้ทุกที่ ส่วนแผนที่ ค้นหาร้านใหม่ และรูปที่ยังไม่เคยเปิดต้องใช้เน็ต</li></ul>`)}` };
@@ -35,4 +35,4 @@ ACT.install = async () => {
   const k = myKind(); sheet(`ติดตั้งบน ${HOWTO[k][0]}`, `${chatWarn()}${howto(k)}${k === 'ios' ? '<p>ถ้าจดทริปใน Safari ไว้แล้ว กด “สำรองข้อมูล” ในหน้า Profile ก่อน แล้วค่อยเอาไฟล์ไปใส่ในแอปที่ติดตั้ง</p>' : ''}<a class="more" href="#/install">รู้ไว้ก่อนจดทริป</a><div class="sheet-foot">${btn('เข้าใจแล้ว', 'closeSheet')}</div>`);
 };
 /** การ์ดชวนติดตั้ง หายไปเมื่อเปิดจากไอคอนแล้ว */
-const installCard = () => isApp() ? '' : `<section class="paper-card ins-card"><img src="${appIcon()}" width="84" height="84" alt=""><div><h2>เก็บไว้บนหน้าจอ</h2><p>แตะไอคอนเดียว เข้าทริปได้เลย ไม่มีเน็ตก็เปิดได้</p></div>${btn('ติดตั้งแอป', 'install', { icon: 'download' })}</section>`;
+const installCard = () => isApp() ? '' : `<section class="paper-card ins-card"><img src="${appIcon()}" width="84" height="84" alt=""><div><h2>เก็บไว้บนหน้าจอ</h2><p>แตะไอคอนเดียว เข้าทริปได้เลย ไม่มีเน็ตก็เปิดได้</p></div>${btn('ติดตั้งแอป', 'install', { icon: 'download', kind: 'soft' })}</section>`;

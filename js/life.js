@@ -43,10 +43,23 @@ function buddy(name, arg) {
 // ของชนิดเดียวกันสูงเท่ากัน: ต้นไม้ 92 เสากับป้าย 72 ดอกไม้ 34 ของบนฟ้า 44
 const TREE = ['b13', 92], SIGN = ['b19', 72], LAMP = ['b18', 72], TULIP = ['b15', 34], FLOWER = ['b39', 34], BALLOON = ['b28', 44];
 const PARADE = ['home', 'explore', 'food', 'photo', 'trips', 'memories', 'play', 'profile', 'gmaps'];
+/** ท้องฟ้าของขบวน วาดครั้งเดียวเป็นแผ่นต่อกันได้ 1 เม็ด = 2px [ฟ้าไล่สี, แถบเมฆ] */
+let skyArt;
+function paradeSky() {
+  if (skyArt) return skyArt;
+  const draw = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f((col, x, y, a, b) => { g.fillStyle = col; g.fillRect(x, y, a, b); }); return c.toDataURL(); };
+  const cols = ['#BCD6EE', '#CADDF0', '#D9E2F1', '#E8E0EE', '#F6DDE6', '#FBE6E1'], H = 136, bh = Math.ceil(H / cols.length);
+  const sky = draw(4, H, R => cols.forEach((c, i) => { R(c, 0, i * bh, 4, bh); if (i) { R(c, 0, i * bh - 1, 1, 1); R(c, 2, i * bh - 1, 1, 1); R(c, 0, i * bh - 3, 1, 1); } }));
+  // เมฆก้อนใหญ่ กลาง เล็ก คนละความสูง: แต่ละแถวคือ [เยื้องซ้าย, กว้าง]
+  const BIG = [[14, 9], [11, 15], [9, 19], [6, 31], [4, 36], [1, 43], [0, 46], [0, 46], [2, 42]], MID = [[8, 7], [6, 11], [3, 21], [1, 27], [0, 30], [2, 26]], TINY = [[4, 5], [2, 11], [0, 16], [1, 14]];
+  const clouds = draw(320, 60, R => { for (const [rows, x, y] of [[BIG, 18, 22], [TINY, 92, 8], [MID, 132, 38], [BIG, 192, 6], [TINY, 252, 44], [MID, 276, 20]]) rows.forEach(([dx, w], i) => R(i >= rows.length - 2 ? '#E9E1F2' : '#FFFCF8', x + dx, y + i, w, 1)); });
+  return skyArt = [sky, clouds];
+}
 function parade(name, arg) {
   if (arg || !PARADE.includes(name)) return;
   const cs = crewAll().slice(0, 3).map(m => m.char), at = ([k, h], x, cls = '') => `<img class="${cls}" src="${Pixel.propUrl(k, h, 'h')}" style="left:${x}%;--h:${h}" alt="">`;
-  $('#main').insertAdjacentHTML('beforeend', `<div class="parade" aria-hidden="true"><span class="fly"><img src="${Pixel.propUrl('j4', 60)}" style="--h:36" alt=""></span>${at(BALLOON, 74, 'float')}
+  const [sky, clouds] = paradeSky();
+  $('#main').insertAdjacentHTML('beforeend', `<div class="parade" aria-hidden="true" style="--sky:url(${sky})"><i class="clouds" style="background-image:url(${clouds})"></i><span class="fly"><img src="${Pixel.propUrl('j4', 60)}" style="--h:36" alt=""></span>${at(BALLOON, 74, 'float')}
     ${at(TREE, 14)}${at(TULIP, 30)}${at(SIGN, 41)}${at(FLOWER, 51)}${at(LAMP, 61)}${at(TULIP, 70)}${at(TREE, 86)}
     <span class="march"><span class="walkers">${[0, 1].map(n => `<img src="${Pixel.walkUrl(cs, n)}" alt="">`).join('')}</span></span></div>`);
 }

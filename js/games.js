@@ -1,11 +1,27 @@
-/* มุมเล่น: รับของอร่อย และจับคู่ของเที่ยว */
-const best = k => G().best[k] ? `สถิติ ${G().best[k]} ${k === 'catch' ? 'คะแนน' : 'ตา'}` : 'ยังไม่เคยเล่น';
-const playCards = () => `<div class="ideas">${[
-  ['#/dress', 'bedroom', 'ห้องแต่งตัว', 'เสื้อผ้า หมวก กระเป๋า แล้วถ่ายรูปเก็บ'],
-  ['#/play/catch', 'bluecafe', 'รับของอร่อย', `วิ่งรับขนม หลบเมฆฝน ${best('catch')}`],
-  ['#/play/match', 'sakurabridge', 'จับคู่ของเที่ยว', `เปิดการ์ดหาคู่ที่เหมือนกัน ${best('match')}`],
-].map(([h, s, t, d]) => `<a class="idea" href="${h}">${live(s, [S.user.char])}<b>${t}</b><span>${d}</span></a>`).join('')}</div>`;
-VIEWS.play = kind => kind === 'catch' ? catchView() : kind === 'match' ? matchView() : kind ? notFound()
+/* มุมเล่น: รับของอร่อย และจับคู่ของเที่ยว (เรียงของเที่ยวอยู่ใน crush.js) */
+const best = k => k === 'crush' ? (G().lv > 1 ? `ผ่านแล้ว ${G().lv - 1} ด่าน` : 'ยังไม่เคยเล่น') : G().best[k] ? `สถิติ ${G().best[k]} ${k === 'catch' ? 'คะแนน' : 'ตา'}` : 'ยังไม่เคยเล่น';
+/** รูปปกของแต่ละเกม จัดของให้เห็นว่าเกมเล่นอะไร [รูป, ซ้าย%, บน%, กว้าง%, คลาส] */
+function gameArt(kind) {
+  const art = (id, x, y, w, cls = '') => `<img class="${cls}" src="${Pixel.propUrl(id, 90)}" style="left:${x}%;top:${y}%;width:${w}%" alt="">`;
+  // ตัวละครวาดรวมในฉาก จะได้ยืนบนพื้นและมีเงาเหมือนรูปอื่นในแอป
+  const scene = id => ` style="background-image:url(${Pixel.scene(id, [S.user.char])})"`;
+  let body = '', bg = '';
+  if (kind === 'dress') { bg = scene('bedroom'); body = art('t55', 6, 8, 16, 'bob b1') + art('g5', 77, 6, 16, 'bob b2') + art('t66', 5, 56, 16, 'bob b2') + art('g27', 79, 60, 17, 'bob b1'); }
+  if (kind === 'crush') {
+    const rows = [[2, 0, 1, 3, 4, 2], [0, 1, 1, 1, 5, 3], [3, 4, 2, 5, 0, 1]];
+    body = `<span class="cv-grid">${rows.map((r, y) => r.map((k, x) => `<i class="${y === 1 && x > 0 && x < 4 ? 'hit' : ''}" style="--t:${KINDS[k][2]}"><img src="${SPR[KINDS[k][0]]}" alt=""></i>`).join('')).join('')}</span>`;
+  }
+  if (kind === 'catch') { bg = scene('citypark'); body = art('h16', 12, 12, 14, 'drop') + art('h11', 68, 8, 14, 'drop d1') + art('h26', 78, 46, 14, 'drop d2') + art('h0', 14, 50, 10, 'drop d1') + art('g34', 40, 3, 11, 'drop d2') + art('j58', 54, 4, 17); }
+  if (kind === 'match') body = `<span class="cv-cards">${['j3', 0, 'j1', 0, 'j3', 0, 'h0', 0].map(k => k ? `<i class="up${k === 'j3' ? ' hit bob' : ''}"><img src="${SPR[k]}" alt=""></i>` : `<i><img class="bk" src="${SPR.g12}" alt=""></i>`).join('')}</span>`;
+  return `<span class="gart cv-${kind}" aria-hidden="true"${bg}>${body}</span>`;
+}
+const playCards = () => `<div class="ideas four">${[
+  ['dress', '#/dress', 'ห้องแต่งตัว', 'เสื้อผ้า หมวก กระเป๋า แล้วถ่ายรูปเก็บ'],
+  ['crush', '#/play/crush', 'เรียงของเที่ยว', `สลับให้เรียง 3 ชิ้น เก็บให้ครบก่อนตาหมด ${best('crush')}`],
+  ['catch', '#/play/catch', 'รับของอร่อย', `วิ่งรับขนม หลบเมฆฝน ${best('catch')}`],
+  ['match', '#/play/match', 'จับคู่ของเที่ยว', `เปิดการ์ดหาคู่ที่เหมือนกัน ${best('match')}`],
+].map(([k, h, t, d]) => `<a class="idea" href="${h}">${gameArt(k)}<b>${t}</b><span>${d}</span></a>`).join('')}</div>`;
+VIEWS.play = kind => kind === 'catch' ? catchView() : kind === 'match' ? matchView() : kind === 'crush' ? crushView() : kind ? notFound()
   : { title: 'มุมเล่น', html: `<header class="page-h split"><div><h1>มุมเล่นระหว่างรอทริป</h1><p>เก็บหัวใจจากเกมไปปลดล็อกฉากในห้องแต่งตัว</p></div>${purse()}</header>${playCards()}` };
 /** จบเกม: เพิ่มหัวใจ จำสถิติ แล้วคืนข้อความสรุป */
 function reward(k, n, score, better) {
