@@ -1,8 +1,10 @@
 /* ติดตั้งลงหน้าจอ: ปุ่มเดียวใช้ได้ทุกเครื่อง เครื่องที่สั่งติดตั้งจากเว็บได้จะขึ้นหน้าต่างให้เลย เครื่องอื่นบอกวิธีทีละขั้น */
 let askInstall = null, insFor = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); askInstall = e; });
-addEventListener('appinstalled', () => { askInstall = null; if (S && route().name === 'install') render(true); toast('ติดตั้งแล้ว ไอคอนอยู่บนหน้าจอ'); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); askInstall = e; localStorage.removeItem(INS); }); // เบราว์เซอร์ถามติดตั้ง = ยังไม่ได้ติดตั้ง
+addEventListener('appinstalled', () => { askInstall = null; markIns(); document.querySelector('.ins-card')?.remove(); if (S && route().name === 'install') render(true); toast('ติดตั้งแล้ว ไอคอนอยู่บนหน้าจอ'); });
 const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const INS = 'little-trip-installed', markIns = () => localStorage.setItem(INS, '1');
+if (isApp()) markIns();
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const myKind = () => APPLE ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'pc';
 const inChat = () => /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent); // เบราว์เซอร์ในแอปแชตติดตั้งไม่ได้
@@ -35,4 +37,4 @@ ACT.install = async () => {
   const k = myKind(); sheet(`ติดตั้งบน ${HOWTO[k][0]}`, `${chatWarn()}${howto(k)}${k === 'ios' ? '<p>ถ้าจดทริปใน Safari ไว้แล้ว กด “สำรองข้อมูล” ในหน้า Profile ก่อน แล้วค่อยเอาไฟล์ไปใส่ในแอปที่ติดตั้ง</p>' : ''}<a class="more" href="#/install">รู้ไว้ก่อนจดทริป</a><div class="sheet-foot">${btn('เข้าใจแล้ว', 'closeSheet')}</div>`);
 };
 /** การ์ดชวนติดตั้ง หายไปเมื่อเปิดจากไอคอนแล้ว */
-const installCard = () => isApp() ? '' : `<section class="paper-card ins-card"><img src="${appIcon()}" width="84" height="84" alt=""><div><h2>เก็บไว้บนหน้าจอ</h2><p>แตะไอคอนเดียว เข้าทริปได้เลย ไม่มีเน็ตก็เปิดได้</p></div>${btn('ติดตั้งแอป', 'install', { icon: 'download', kind: 'soft' })}</section>`;
+const installCard = () => isApp() || localStorage.getItem(INS) ? '' : `<section class="paper-card ins-card"><img src="${appIcon()}" width="84" height="84" alt=""><div><h2>เก็บไว้บนหน้าจอ</h2><p>แตะไอคอนเดียว เข้าทริปได้เลย ไม่มีเน็ตก็เปิดได้</p></div>${btn('ติดตั้งแอป', 'install', { icon: 'download', kind: 'soft' })}</section>`;

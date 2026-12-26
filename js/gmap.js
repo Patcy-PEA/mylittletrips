@@ -95,6 +95,44 @@ async function gSearch() {
 }
 ACT.gAdd = el => { const p = gRes[el.dataset.i], q = keepG({ id: 'g-' + p.id.replace(/[^\w-]/g, ''), gid: p.id, name: p.displayName, type: GQ.cat, city: GQ.city, addr: p.formattedAddress, lat: p.location.lat(), lng: p.location.lng(), cost: GQ.cat === 'sight' ? 0 : 300 }); if (q) { adding = [q.id]; addSheet(); } };
 
+// ---------- คาเฟ่ใกล้ฉัน (หน้า Home) ----------
+let near = null; // { at, list, google } เก็บไว้ในรอบการใช้งาน ไม่ค้นซ้ำเอง
+const nearAway = d => d < 1 ? `${Math.round(d * 100) * 10} ม.` : `${d.toFixed(1)} กม.`;
+function nearBox() {
+  if (!near) return `<div class="paper-card near-c"><p>หาคาเฟ่รอบตัวคุณ ในระยะ 5–10 กม.</p>${btn('ใช้ตำแหน่งของฉัน', 'nearFind', { icon: 'pin', kind: 'soft' })}</div>`;
+  if (near.busy) return `<div class="paper-card near-c" role="status"><p>กำลังหาคาเฟ่ใกล้คุณ</p></div>`;
+  if (near.err) return `<div class="paper-card near-c" role="status"><p>${esc(near.err)}</p>${btn('ลองอีกครั้ง', 'nearFind', { kind: 'soft' })}</div>`;
+  const { at, list, google: fromG } = near, maps = `https://www.google.com/maps/search/cafe/@${at.lat},${at.lng},14z`;
+  const rows = list.map((p, i) => `<li><span><b>${esc(p.name)}</b>${nearAway(p.d)}${p.rating ? ` · ${p.rating.toFixed(1)} ดาว` : ''}<small>${esc(p.addr)}</small></span><span class="acts">${link('แผนที่', p.url, { kind: 'ghost' })}${p.add ? btn('เพิ่ม', 'nearAdd', { icon: 'plus', data: { i } }) : ''}</span></li>`).join('');
+  return `${list.length ? `<ul class="paper-card near-l">${rows}</ul>` : `<div class="paper-card near-c"><p>${fromG ? 'ไม่พบคาเฟ่ในระยะ 10 กม.' : 'ยังไม่มีคาเฟ่ในแอปที่อยู่ในระยะ 10 กม.'}</p></div>`}
+    <div class="acts">${link('ดูคาเฟ่รอบตัวใน Google Maps', maps, { icon: 'pin', kind: 'ghost' })}${btn('หาใหม่', 'nearFind', { kind: 'ghost' })}</div>`;
+}
+const nearPaint = () => { const o = $('#near'); if (o) o.innerHTML = nearBox(); };
+async function nearSearch(at) {
+  const usable = gkey() && gUse() < GMAX;
+  if (usable) {
+    const { Place } = await gLoad(); gCount();
+    const dLat = 10 / 111, dLng = dLat / Math.cos(at.lat * Math.PI / 180);
+    const { places } = await Place.searchByText({ textQuery: 'cafe', fields: ['id', 'displayName', 'location', 'rating', 'userRatingCount', 'formattedAddress', 'googleMapsURI'], includedType: 'cafe', maxResultCount: 20, language: 'th', locationRestriction: { north: at.lat + dLat, south: at.lat - dLat, east: at.lng + dLng, west: at.lng - dLng } });
+    return { google: true, list: places.map(p => { const lat = p.location.lat(), lng = p.location.lng(); return { raw: p, name: p.displayName, rating: p.rating, addr: p.formattedAddress || '', url: p.googleMapsURI, d: km(at, { lat, lng }), city: nearCity(lat, lng) }; }).map(p => ({ ...p, add: p.city[1] <= 120 })) };
+  }
+  return { google: false, list: PLACES.filter(has('cafe', 'bakery', 'coffee')).filter(p => p.lat != null).map(p => ({ name: p.name, rating: p.rating, addr: p.addr, url: gPlaceUrl(p), d: km(at, p) })) };
+}
+ACT.nearFind = () => {
+  const fail = err => { near = { err }; nearPaint(); };
+  if (!navigator.geolocation) return fail('เครื่องนี้บอกตำแหน่งไม่ได้');
+  near = { busy: true }; nearPaint();
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const at = { lat: +pos.coords.latitude.toFixed(5), lng: +pos.coords.longitude.toFixed(5) };
+    try {
+      const r = await nearSearch(at), all = r.list.filter(p => p.d <= 10).sort((a, b) => a.d - b.d), close = all.filter(p => p.d <= 5);
+      near = { at, google: r.google, list: (close.length >= 3 ? close : all).slice(0, 8) };
+    } catch { near = { err: 'ค้นไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง' }; }
+    nearPaint();
+  }, e => fail(e.code === 1 ? 'ยังไม่ได้อนุญาตตำแหน่ง เปิดสิทธิ์ตำแหน่งให้เว็บนี้ก่อน' : 'หาตำแหน่งไม่เจอ ลองอีกครั้ง'), { timeout: 10000, maximumAge: 300000 });
+};
+ACT.nearAdd = el => { const p = near.list[el.dataset.i]; gRes = [p.raw]; GQ.cat = 'cafe'; GQ.city = p.city[0]; ACT.gAdd({ dataset: { i: 0 } }); };
+
 // ---------- คำแนะนำสำหรับทริป ----------
 const SK = { all: ['ทั้งหมด', () => true], eat: ['ร้านอาหาร', has('restaurant', 'local', 'brunch')], cafe: ['คาเฟ่', has('cafe', 'bakery', 'coffee')], sight: ['ที่เที่ยว', has('sight', 'photo', 'hidden')] };
 let sk = 'all', skip = new Set();

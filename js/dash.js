@@ -32,8 +32,10 @@ function dashboard() {
       <p>${nx ? `อีก ${nx[0] - n} เมืองจะได้เป็น${nx[1]}` : 'ถึงระดับสูงสุดแล้ว ไปต่อได้เรื่อย ๆ'}</p>${s.top ? `<p>แวะ${TYPES[s.top[0]].th}บ่อยที่สุด</p>` : ''}</div></div>
     <ul class="tiles">${tiles.map(([i, v, l]) => `<li><img src="${SPR[i]}" alt=""><b>${v}</b><span>${l}</span></li>`).join('')}</ul>
     <h3>สมุดตราประทับ</h3>
-    <div class="stamps">${cityList().map(([c, x]) => { const st = cityState(c); return `<button type="button" class="stamp ${st.k}" data-act="stamp" data-c="${c}"><img class="scene" src="${Pixel.scene(stampScene(c), [])}" alt=""><b>${x.th}</b><span>${st.note}</span></button>`; }).join('')}</div></div>`, ['ดูทริปทั้งหมด', '#/trips']);
+    <div class="stamps">${cityList().filter(([c]) => cityState(c).k === 'yes').map(([c, x]) => { const st = cityState(c); return `<button type="button" class="stamp ${st.k}" data-act="stamp" data-c="${c}"><img class="scene" src="${Pixel.scene(stampScene(c), [])}" alt=""><b>${x.th}</b><span>${st.note}</span></button>`; }).join('')}</div>
+    ${n ? '' : '<p>จบทริปแรกแล้ว ตราประทับจะขึ้นตรงนี้</p>'}${btn('เพิ่มเมืองที่เคยไป', 'stampAdd', { icon: 'plus', kind: 'ghost' })}</div>`, ['ดูทริปทั้งหมด', '#/trips']);
 }
+ACT.stampAdd = () => sheet('เคยไปเมืองไหน', `<div class="chips">${cityList().filter(([c]) => cityState(c).k !== 'yes').map(([c, x]) => chip(x.th, false, 'stamp', { c })).join('')}</div>`);
 ACT.stamp = el => {
   const c = el.dataset.c, x = CITIES[c], st = cityState(c), on = been().includes(c);
   sheet(x.th, `<div class="form"><img class="scene framed" src="${Pixel.scene(stampScene(c), [S.user.char])}" alt="">

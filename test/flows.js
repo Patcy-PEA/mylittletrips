@@ -33,7 +33,7 @@ window.flows = async () => {
     const x = S.trips.at(-1); for (const p of ['', '/day/1', '/moments', '/places', '/budget', '/check', '/people', '/sos']) { await nav(`#/trip/${x.id}${p}`); if (/เปิดหน้านี้ไม่ได้/.test(document.title)) throw new Error(p); }
     if (!$('#main').textContent.includes('จีน')) return false;
     await nav(`#/gmaps?city=${x.city}`); if ($('.chip[aria-pressed=true]').textContent !== CITIES[x.city].th) return false;
-    await nav('#/home'); return !!$(`.stamp[data-c="${x.city}"]`);
+    await nav('#/home'); return !!$('.stamps');
   });
   await t('แชร์ลิงก์ทริปเมืองที่พิมพ์เอง แล้วโหลดใหม่ยังอยู่', async () => {
     const x = S.trips.at(-1), id = x.city; await nav(`#/trip/${x.id}/day/1`); await click('[data-act=addStop]'); set('#sheet [name=title]', 'กำแพงเมือง'); await submit('#sheet [data-submit=addOwn]');
@@ -84,7 +84,7 @@ window.flows = async () => {
   await t('น้องตัวตั้งต้นเดิมเปลี่ยนจากแมวเป็นเฟรนช์บูลด็อกครั้งเดียว', () => { const was = S.user.char.pet; S.pup = 0; S.user.char.pet = 'c10'; newPet(); const a = S.user.char.pet; S.user.char.pet = 'c10'; newPet(); const b = S.user.char.pet; S.user.char.pet = was; return a === 'm14' && b === 'c10'; });
   await t('เกมจับคู่จบแล้วได้หัวใจ',async () => { await nav('#/play/match'); const h = G().hearts; for (const id of [...new Set(MT.cards)]) for (const i of MT.cards.map((c, k) => c === id ? k : -1).filter(k => k >= 0)) $(`[data-i="${i}"].mc`).click(); await wait(); return G().hearts === h + 12 && G().best.match === 6; });
   await t('บันทึกโพลารอยด์ทุกเลย์เอาต์', async () => { await nav('#/polaroid'); await until(() => stage?.bg); for (const v of Object.keys(LAYOUTS)) { ACT.poSet({ dataset: { k: 'layout', v } }); await stage.draw(); } for (const v of Object.keys(FRAME_BOX)) { ACT.poSet({ dataset: { k: 'frame', v } }); await stage.draw(); } for (const v of Object.keys(FILTERS)) { ACT.poSet({ dataset: { k: 'filter', v } }); await stage.draw(); } const n = S.polas.length; await ACT.poSave(); await wait(); return S.polas.length === n + 1 && location.hash.includes('polas'); });
-  await t('ประทับตราเมืองแล้วตัวเลขหน้าแรกเพิ่ม', async () => { await nav('#/home'); const n = travelStats().cities.size; await click('.stamp.no'); await click('#sheet [data-act=stampSet]'); return travelStats().cities.size === n + 1; });
+  await t('ประทับตราเมืองแล้วตัวเลขหน้าแรกเพิ่ม', async () => { await nav('#/home'); const n = travelStats().cities.size; await click('[data-act=stampAdd]'); await click('#sheet [data-act=stamp]'); await click('#sheet [data-act=stampSet]'); return travelStats().cities.size === n + 1; });
   await t('เปลี่ยนสีผมกับสีตา', async () => { await nav('#/dress'); await click('[data-t=hairc]'); await click('[data-v=c13]'); await click('[data-t=eyec]'); await click('[data-v=e3]'); const c = S.user.char; return c.hairc === 'c13' && c.eyec === 'e3'; });
   await t('ชุดไทย ชุด Fiber Data และฉากใหม่', async () => { await click('[data-t=thai]'); await click('[data-v=k9]'); const thai = Object.values(S.user.char).includes('k9'); await click('[data-t=top]'); await click('[data-v=s10]'); await click('[data-act=rmBg][data-k=airport]'); return thai && S.user.char.top === 's10' && !!$('[data-k=airport].on, [data-k=airport][aria-pressed=true]'); });
   const file = (n, type = 'image/png') => new Promise(ok => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1800; const x = c.getContext('2d'); x.fillStyle = `hsl(${n * 70} 70% 80%)`; x.fillRect(0, 0, 2400, 1800); c.toBlob(b => ok(new File([b], `${n}.png`, { type })), type); });

@@ -11,8 +11,8 @@ VIEWS.home = () => {
       <div class="banner-t"><h2>${esc(t.name)}</h2><p>${range(t)}</p></div></a>
       <div class="banner-b"><div class="count"><b>${n}</b><span>${txt}</span></div>${first ? `<div class="first"><small>อย่างแรก</small><span><b>${fmtDow(first.date)} ${esc(first.time)}</b> ${esc(first.title)}</span></div>` : ''}<a class="btn" href="#/trip/${t.id}"><span>เปิดแผนทริป</span></a></div>`
     : empty('suitcase', 'ยังไม่มีทริปถัดไป', 'เลือกเมืองกับวันที่ แล้วเราจะร่างแผนวันแรกให้', link('สร้างทริป', '#/plan', { icon: 'plus' }));
-  const hopR = HOPS[0], hp = hopR.ids.map(i => PLACE[i]);
   return { title: 'Home', html: `
+  ${installCard()}
   <section class="hero"><div class="hero-l"><p class="hi"><img class="pix" src="${Pixel.faceUrl(S.user.char)}" width="52" height="52" alt="">${hi} ${esc(S.user.name)}</p>
     <h1>วันหยุดนี้ อยากตื่นที่เมืองไหน</h1>
     <form class="search" data-submit="search" role="search">${ic('search')}<input name="q" type="search" placeholder="เมือง คาเฟ่ หรือเมนู" aria-label="ค้นหาเมือง คาเฟ่ หรือเมนู"><button class="btn" type="submit"><span>ค้นหา</span></button></form>
@@ -20,15 +20,9 @@ VIEWS.home = () => {
     <div class="hero-r">${hero}</div></section>
   ${t ? walkway(t) : ''}
   ${dashboard()}
-  ${section('เมืองที่น่าไปช่วงนี้', `<div class="rail arches">${READY.map(([id, c]) => `<a class="arch" href="#/explore?city=${id}">${img(c.photo, 520, '', '', 'city')}<b>${c.name}</b><span>${c.line}</span></a>`).join('')}</div>`, ['ดูทุกที่', '#/explore'])}
-  ${section('คาเฟ่ยอดฮิตสัปดาห์นี้', `<div class="rail minis">${PLACES.filter(has('cafe', 'bakery', 'coffee')).sort(byPop).slice(0, 8).map(placeMini).join('')}</div>`, ['คาเฟ่ทั้งหมด', '#/explore?type=cafe'])}
-  <section class="hop"><div><h2>${hopR.title}</h2><p>คาเฟ่สามร้าน เดินทางรวมราว ${hp.slice(1).reduce((s, p, i) => s + hop(hp[i], p).min, 0)} นาที งบคนละ ${baht(hp.reduce((s, p) => s + p.cost, 0))}</p>${btn('เพิ่มทั้งเส้นทางลงทริป', 'addHop', { icon: 'plus' })}</div>
-    <ol>${hp.map((p, i) => `<li><a href="#/place/${p.id}">${img(p.photo, 360, '', '', p.scene)}<b>${esc(p.name)}</b><small>${esc(p.sig[0][0])}</small></a>${i < 2 ? `<em>${ic(hop(p, hp[i + 1]).mode, 18)}${hop(p, hp[i + 1]).min} นาที</em>` : ''}</li>`).join('')}</ol></section>
-  ${section('ร้านอาหารยอดนิยม', `<div class="rail minis">${PLACES.filter(has('restaurant', 'local')).sort(byPop).slice(0, 8).map(placeMini).join('')}</div>`, ['Food & Cafe guide', '#/food'])}
+  ${section('คาเฟ่ใกล้ฉัน', `<div id="near">${nearBox()}</div>`, ['คาเฟ่ทั้งหมด', '#/explore?type=cafe'])}
   ${section('ระหว่างรอทริป', playCards(), ['มุมเล่น', '#/play'])}
-  ${section('มุมที่ควรไปให้ทันแสง', `<div class="rail polas">${PHOTO_SPOTS.slice(0, 6).map((s, i) => polaroid(PLACE[s.id].photo, `${CITIES[PLACE[s.id].city].name} ${s.light[0]}:00`, `#/photo/${s.id}`, [-3, 2, -1.5, 3, -2, 1.5][i], PLACE[s.id].scene)).join('')}</div>`, ['Photo spot guide', '#/photo'])}
-  ${section('ยืมแผนนี้ไปใช้ได้เลย', `<div class="ideas">${IDEAS.map(i => `<a class="idea" href="#/plan?${new URLSearchParams({ city: i.city, days: i.days, with: i.with, travelers: i.travelers, budget: i.budget, prefs: i.prefs.join() })}">${img(i.photo, 700, '', '', 'field')}<b>${i.title}</b><span>${CITIES[i.city].name} ${i.days} วัน งบรวม ${baht(i.budget)}</span></a>`).join('')}</div>`)}
-  ${installCard()}` };
+  ${section('โพลารอยด์ล่าสุด', S.polas.length ? `<div class="rail polas">${S.polas.slice(0, 6).map((p, i) => polaroid(p.url, p.cap || fmt(p.date), '#/memories?tab=polas', [-3, 2, -1.5, 3, -2, 1.5][i])).join('')}</div>` : `<div class="paper-card near-c"><p>ยังไม่มีโพลารอยด์ ทำใบแรกแล้วจะมาโชว์ตรงนี้</p>${link('ทำโพลารอยด์', '#/polaroid', { icon: 'plus', kind: 'soft' })}</div>`, ['ดูทั้งหมด', '#/memories?tab=polas'])}` };
 };
 
 // ---------- Explore ----------
@@ -97,7 +91,6 @@ Object.assign(ACT, {
 // ---------- เพิ่มลงทริป ----------
 let adding = [];
 ACT.addToTrip = el => { adding = [el.dataset.id]; addSheet(); };
-ACT.addHop = () => { adding = [...HOPS[0].ids]; addSheet(); };
 function addSheet(tid) {
   const city = PLACE[adding[0]].city, list = S.trips.filter(t => phase(t) !== 'past'), t = list.find(x => x.id === tid) || list.find(x => x.city === city);
   const name = adding.length > 1 ? `${adding.length} ที่` : PLACE[adding[0]].name;
