@@ -64,14 +64,15 @@ const Pixel = (() => {
     const im = IM[sp]; if (col === 'none' && eye === 'none') return im;
     const key = 'd' + sp + col + eye; if (cache.has(key)) return cache.get(key);
     const cv = make(im.width, im.height), g = cv.getContext('2d'); g.drawImage(im, 0, 0);
-    const n = 147, px = g.getImageData(0, 0, im.width, n), d = px.data, rgb = c => [1, 3, 5].map(i => parseInt(TINT[c].slice(i, i + 2), 16)), fx = sp === 'i7' ? 98 : 90, body = sp === 'i7' ? 91 : 79, L = i => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, hit = [];
+    const n = 147, px = g.getImageData(0, 0, im.width, n), d = px.data, rgb = c => [1, 3, 5].map(i => parseInt(TINT[c].slice(i, i + 2), 16)), shade = [], fx = sp === 'i7' ? 98 : 90, body = sp === 'i7' ? 91 : 79, L = i => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, hit = [];
     const paint = (list, t, lo) => { const mid = list.map(L).sort((a, b) => a - b)[list.length >> 1]; for (const i of list) { const f = Math.min(1.35, lo + (1 - lo) * (L(i) - 30) / (mid - 30)); for (let k = 0; k < 3; k++) d[i + k] = f <= 1 ? t[k] * f : t[k] + (255 - t[k]) * (f - 1); } };
     if (eye !== 'none') { const e = []; for (const [x0, y0, x1, y1] of IRIS[sp]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * im.width + x) * 4, l = L(i); if (l > 30 && l < 125 && d[i] - d[i + 2] > 5) e.push(i); } paint(e, rgb(eye), .55); }
     if (col !== 'none') for (let i = 0; i < d.length; i += 4) {
       const x = (i >> 2) % im.width, y = (i >> 2) / im.width | 0, l = L(i);
-      if (!d[i + 3] || l < 34 || l > 182 || d[i] - d[i + 2] > 75 || (y > 74 && ((x - fx) / 47) ** 2 + ((y - 90) / 38) ** 2 < 1) || (y > 126 && Math.abs(x - body) < 36) || (sp === 'i2' && y > 92 && x < 48)) continue;
-      hit.push(i);
+      if (!d[i + 3] || l < 34 || l > 182 || d[i] - d[i + 2] > 75 || (y > 74 && ((x - fx) / 47) ** 2 + ((y - 90) / 38) ** 2 < 1) || (sp === 'i2' && y > 126 && Math.abs(x - body) < 36) || (sp === 'i2' && y > 92 && x < 48)) continue;
+      (sp === 'i7' && y > 112 && l < 90 && Math.abs(x - body) < 52 ? shade : hit).push(i); // เงาผมใต้คอ ย้อมให้อ่อนกว่า ไม่งั้นสีผมอ่อนจะเห็นเป็นแถบเข้มข้างคอเสื้อ
     }
+    if (shade.length) paint(shade, rgb(col).map(v => v * .86), .8);
     if (hit.length) paint(hit, rgb(col), .35);
     g.putImageData(px, 0, 0); cache.set(key, cv); return cv;
   }
@@ -94,7 +95,7 @@ const Pixel = (() => {
     else if (c.neck !== 'none' && c.neck !== 'i66') lay(c.neck, c.neck === 'i71' ? 66 : c.neck === 'i72' ? 68 : 38, c.neck === 'i71' ? 62 : c.neck === 'i72' ? 46 : 28, c.neck[1] === '7' && c.neck < 'i73' ? 124 : 132);
     if (c.neck === 'i66') lay('i66', 92, 66, 96);
     const head = (x, y, w, h) => g.drawImage(im, x, y, w, h, PX + x, PT + y, w, h);
-    head(0, 0, im.width, girl ? 126 : 130); if (girl) { head(0, 126, cx - 34, 26); head(cx + 34, 126, im.width - cx - 34, 26); }
+    head(0, 0, im.width, girl ? 126 : 130);
   }
   /** สัตว์เลี้ยงพร้อมชุดกับของแต่ง */
   function pet(c) {
