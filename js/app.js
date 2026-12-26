@@ -38,3 +38,9 @@ document.addEventListener('error', e => { const i = e.target; if (i.classList?.c
 const net = () => { $('#offline').hidden = navigator.onLine; };
 addEventListener('online', net); addEventListener('offline', net); addEventListener('hashchange', () => S && render());
 Pixel.ready().then(() => { load(); navigator.storage?.persist?.().catch(() => {}); /* ขอเบราว์เซอร์อย่าล้างข้อมูลเองตอนเครื่องเต็ม */ net(); render(); tidyPics().catch(() => {}); });
+/* เปิดได้ตอนไม่มีเน็ต: เก็บแอปลงเครื่อง ในเครื่องพัฒนาไม่เปิดใช้ จะได้เห็นไฟล์ที่แก้ทันที (เติม ?sw เพื่อทดสอบ) */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || /[?&]sw\b/.test(location.search))) addEventListener('load', () => {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    if (localStorage.getItem('little-trip-off')) return; localStorage.setItem('little-trip-off', '1'); toast('พร้อมใช้แบบออฟไลน์แล้ว');
+  }).catch(() => {});
+});
