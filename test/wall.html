@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>หลายหน้าพร้อมกัน</title>
+<!-- ดูหลายหน้าข้างกัน: wall.html?w=390&h=1500&p=home@600,plan,trip/seoul-trip (ตัวเลขหลัง @ คือระยะเลื่อน) -->
+<style>body{margin:0;display:flex;gap:8px;background:#999}iframe{border:0;flex:none;background:#fff}</style><body>
+<script>
+const q = new URLSearchParams(location.search), w = q.get('w') || 390, h = q.get('h') || 1500;
+for (const p of q.get('p').split(',')) {
+  const [r, y = 0] = p.split('@'), f = document.createElement('iframe'); f.width = w; f.height = h; f.src = `../index.html#/${r}`; document.body.append(f);
+  f.onload = () => setTimeout(() => f.contentWindow.scrollTo(0, +y), 2500);
+}
+</script>

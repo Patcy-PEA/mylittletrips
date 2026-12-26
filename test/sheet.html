@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8"><title>แผ่นรวมหน้าจอ</title>
+<!-- ดูหลายหน้าเรียงกันเพื่อเทียบดีไซน์: sheet.html?w=375&h=1300&s=.5&r=home,explore -->
+<style>body{margin:8px;display:flex;flex-wrap:wrap;gap:10px;background:#ddd;font:12px sans-serif}div{overflow:hidden;background:#fff}iframe{border:0;transform-origin:0 0;display:block}</style>
+<body><script>
+const q = new URLSearchParams(location.search), w = +q.get('w') || 375, h = +q.get('h') || 1300, s = +q.get('s') || .5, y = +q.get('y') || 0;
+for (const r of q.get('r').split(',')) {
+  const d = document.createElement('div'); d.style.cssText = `width:${w * s}px;height:${h * s + 16}px`; d.append(r);
+  const f = document.createElement('iframe'); f.width = w; f.height = h; f.style.transform = `scale(${s})`; f.src = '/index.html#/' + r;
+  if (y) f.onload = () => setTimeout(() => f.contentWindow.scrollTo({ top: y, behavior: 'instant' }), 2500);
+  d.append(f); document.body.append(d);
+}
+</script>

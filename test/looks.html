@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>ลองชุดทั้งหมด</title>
+<!-- ดูทุกชุดบนตัวละครพร้อมกัน: looks.html?k=top|bot|hat|neck|eye|hold|pets|scenes -->
+<style>body{margin:8px;display:flex;flex-wrap:wrap;gap:4px;background:#FFF8F0;font:11px sans-serif}figure{margin:0;text-align:center;width:112px}img{height:128px;max-width:112px;object-fit:contain}.w figure{width:310px}.w img{height:174px;max-width:310px}</style><body>
+<script src="/js/sprites.js"></script><script src="/js/wardrobe.js"></script><script src="/js/travel.js"></script><script src="/js/thai.js"></script><script src="/js/closet.js"></script><script src="/js/pets.js"></script><script src="/js/petwear.js"></script><script src="/js/extras.js"></script><script src="/js/fiber.js"></script><script src="/js/summer.js"></script><script src="/js/town.js"></script><script src="/js/blue.js"></script><script src="/js/scenes.js"></script><script src="/js/nature.js"></script><script src="/js/data.js"></script><script src="/js/pixel.js"></script>
+<script>
+/** ใบหน้าต้องเหมือนรูปต้นแบบทุกพิกเซล ไม่ว่าจะใส่อะไร (ยกเว้นม่านตาตอนเปลี่ยนสีตา และแว่นที่ตั้งใจใส่ทับ) */
+function faces() {
+  const bad = [], count = { looks: 0 };
+  for (const sp of ['i7', 'i2']) {
+    const im = Pixel.IM[sp], fx = sp === 'i7' ? 98 : 90, base = document.createElement('canvas'); base.width = im.width + 100; base.height = im.height + 64; const bg = base.getContext('2d', { willReadFrequently: true }); bg.drawImage(im, 50, 64); const B = bg.getImageData(50, 64, im.width, 126).data;
+    for (const t of ['hairc', 'eyec', 'top', 'bot', 'shoe', 'neck', 'hold', 'hat']) for (const v in Pixel.CLOTH[t] || Pixel.WEAR[t]) {
+      const A = Pixel.char({ sp, [t]: v }).getContext('2d').getImageData(50, 64, im.width, 126).data; let n = 0, shape = 0; count.looks++;
+      for (let y = 78; y < 126; y++) for (let x = fx - 44; x <= fx + 44; x++) { if (((x - fx) / 44) ** 2 + ((y - 90) / 35) ** 2 > 1) continue; const i = (y * im.width + x) * 4; if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 6) { n++; const l = B[i] * .3 + B[i + 1] * .59 + B[i + 2] * .11; if (l <= 30 || l >= 125) shape++; } }
+      if (t === 'eyec' ? shape || (v !== 'none' && !n) : n) bad.push([sp, t, v, n, shape]);
+    }
+  }
+  return JSON.stringify({ ...count, bad });
+}
+Pixel.ready().then(() => {
+  const k = new URLSearchParams(location.search).get('k') || 'top', add = (u, l) => document.body.insertAdjacentHTML('beforeend', `<figure><img src="${u}">${l}</figure>`), N = /^[klmnqr]/;
+  if (k === 'pets') for (const p of ['n2', 'n35']) for (const t of ['petw', 'peta']) for (const v in Pixel.WEAR[t]) add(Pixel.petUrl({ pet: p, [t]: v }), v);
+  else if (k === 'scenes') { document.body.className = 'w'; for (const s in Pixel.SCENES) if (Pixel.SCENES[s].thai || Pixel.SCENES[s].room || s === 'temple') add(Pixel.scene(s, [{ sp: 'e5', pet: 'n2', petw: 'n9' }, { sp: 'e4', pet: 'm4' }]), s); }
+  else if (k === 'new') for (const t of ['hat', 'eye', 'neck', 'hold', 'top', 'bot', 'shoe']) for (const v in (Pixel.CLOTH[t] || Pixel.WEAR[t])) { if (/^t/.test(v)) add(Pixel.charUrl({ sp: t === 'neck' || t === 'eye' ? 'i2' : 'i7', [t]: v }), t + ' ' + v); }
+  else if (k === 'hair') { for (const sp of ['i7', 'i2']) for (const t of ['hairc', 'eyec']) for (const v in Pixel.CLOTH[t]) add(Pixel.charUrl({ sp, [t]: v }), t + ' ' + v); }
+  else for (const [v] of Object.entries((Pixel.CLOTH[k] || Pixel.WEAR[k])).filter(([v]) => N.test(v))) for (const sp of k === 'top' ? ['i7', 'i2'] : [/^l([4-9]|1\d|2\d)\D?$/.test(v) ? 'i2' : 'i7']) add(Pixel.charUrl({ sp, [k]: v }), v);
+  window.faces = faces; document.title += ' พร้อม';
+});
+</script>

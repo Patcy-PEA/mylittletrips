@@ -1,0 +1,84 @@
+/* มุมเล่น: รับของอร่อย และจับคู่ของเที่ยว */
+const best = k => G().best[k] ? `สถิติ ${G().best[k]} ${k === 'catch' ? 'คะแนน' : 'ตา'}` : 'ยังไม่เคยเล่น';
+const playCards = () => `<div class="ideas">${[
+  ['#/dress', 'bedroom', 'ห้องแต่งตัว', 'เสื้อผ้า หมวก กระเป๋า แล้วถ่ายรูปเก็บ'],
+  ['#/play/catch', 'bluecafe', 'รับของอร่อย', `วิ่งรับขนม หลบเมฆฝน ${best('catch')}`],
+  ['#/play/match', 'sakurabridge', 'จับคู่ของเที่ยว', `เปิดการ์ดหาคู่ที่เหมือนกัน ${best('match')}`],
+].map(([h, s, t, d]) => `<a class="idea" href="${h}">${live(s, [S.user.char])}<b>${t}</b><span>${d}</span></a>`).join('')}</div>`;
+VIEWS.play = kind => kind === 'catch' ? catchView() : kind === 'match' ? matchView() : kind ? notFound()
+  : { title: 'มุมเล่น', html: `<header class="page-h split"><div><h1>มุมเล่นระหว่างรอทริป</h1><p>เก็บหัวใจจากเกมไปปลดล็อกฉากในห้องแต่งตัว</p></div>${purse()}</header>${playCards()}` };
+/** จบเกม: เพิ่มหัวใจ จำสถิติ แล้วคืนข้อความสรุป */
+function reward(k, n, score, better) {
+  const g = G(), old = g.best[k], rec = !old || better(score, old); g.hearts += n; if (rec) g.best[k] = score; save();
+  return `<p class="win"><img src="${SPR.g12}" alt="">ได้หัวใจ ${n} ดวง</p><p>${rec ? 'สถิติใหม่ของคุณ' : `สถิติเดิม ${old}`}</p>`;
+}
+
+// ---------- รับของอร่อย ----------
+const FOODS = ['h0', 'h4', 'h11', 'h16', 'h26', 'h21', 'h23', 'h25', 'h36', 'h12', 'h14', 'h31', 'g32'];
+const catchView = () => ({ title: 'รับของอร่อย', back: '#/play', html: `<div class="game"><header class="split"><h1>รับของอร่อย</h1>${purse()}</header>
+  <div class="hud"><span>คะแนน <b id="g-s">0</b></span><span id="g-l" role="img"></span><span>เหลือ <b id="g-t">40</b> วิ</span></div>
+  <div class="gamebox"><canvas id="g-c" width="720" height="820" tabindex="0" aria-label="พื้นที่เล่นเกม ใช้ลูกศรซ้ายขวาเพื่อเดิน"></canvas><div class="gover" id="g-o"></div></div>
+  <p class="hint">ลากนิ้วหรือเมาส์ซ้ายขวา หรือกดลูกศรบนคีย์บอร์ด</p></div>`, mount() { $('#g-o').innerHTML = `<div class="paper-card"><h2>รับขนมให้ทัน</h2><ul class="rules"><li><img src="${SPR.h16}" alt="">ของกิน 1 คะแนน</li><li><img src="${SPR.g34}" alt="">ดาว 5 คะแนน</li><li><img src="${SPR.j58}" alt="">เมฆฝน เสียชีวิต 1 ดวง</li></ul>${btn('เริ่มเล่น', 'catchGo')}</div>`; } });
+ACT.catchGo = () => {
+  const cv = $('#g-c'), g = cv.getContext('2d'), W = 720, H = 820, floor = 780, bg = new Image(), hero = new Image(); bg.src = Pixel.scene('citypark'); hero.src = Pixel.charUrl(S.user.char);
+  let x = W / 2, to = x, dir = 1, items = [], pops = [], score = 0, life = 3, left = 40, spawn = 0, hurt = 0, last = 0, walk = 0; const keys = {};
+  const hud = () => { $('#g-s').textContent = score; $('#g-t').textContent = Math.max(0, Math.ceil(left)); const l = $('#g-l'); if (l.dataset.n !== String(life)) { l.dataset.n = life; l.setAttribute('aria-label', `เหลือชีวิต ${life}`); l.innerHTML = [0, 1, 2].map(i => `<img src="${SPR[i < life ? 'g12' : 'g13']}" alt="">`).join(''); } };
+  const aim = e => { const r = cv.getBoundingClientRect(); to = clamp((e.clientX - r.left) / r.width * W, 60, W - 60); };
+  $('#g-o').hidden = true; cv.focus({ preventScroll: true });
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); aim(e); }; cv.onpointermove = aim;
+  cv.onkeydown = cv.onkeyup = e => { if (/^Arrow(Left|Right)$/.test(e.key)) { keys[e.key] = e.type === 'keydown'; e.preventDefault(); } }; cv.onblur = () => { keys.ArrowLeft = keys.ArrowRight = false; };
+  const draw = (id, px, py, s) => { const im = Pixel.IM[id], k = s / Math.max(im.width, im.height); g.drawImage(im, px - im.width * k / 2, py - im.height * k / 2, im.width * k, im.height * k); };
+  const step = now => {
+    if (!cv.isConnected) return;
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; left -= dt; spawn -= dt; hurt -= dt;
+    const hard = 1 - left / 40;
+    if (keys.ArrowLeft || keys.ArrowRight) to = clamp(x + (keys.ArrowRight ? 90 : -90), 60, W - 60);
+    const d = clamp(to - x, -900 * dt, 900 * dt); x += d; if (Math.abs(d) > .6) { dir = Math.sign(d); walk += dt; } else walk = 0;
+    if (spawn <= 0) { const r = Math.random(), bad = r < .2 + hard * .14, star = !bad && r > .94; items.push({ id: bad ? 'j58' : star ? 'g34' : FOODS[Math.random() * FOODS.length | 0], bad, pts: star ? 5 : 1, x: 60 + Math.random() * (W - 120), y: -50, v: 250 + hard * 260 + Math.random() * 90, a: Math.random() * 6 }); spawn = .72 - hard * .36; }
+    items = items.filter(i => {
+      i.y += i.v * dt; i.a += dt * 3;
+      if (i.y > floor - 215 && i.y < floor - 40 && Math.abs(i.x - x) < (i.bad ? 62 : 88)) {
+        if (!i.bad) { score += i.pts; pops.push({ x: i.x, y: i.y, t: .7, s: `+${i.pts}` }); }
+        else if (hurt <= 0) { life--; hurt = 1; pops.push({ x: i.x, y: i.y, t: .7, s: 'เปียก!' }); }
+        return false;
+      }
+      return i.y < floor;
+    });
+    if (bg.complete) g.drawImage(bg, 210, 0, 474, 540, 0, 0, W, H);
+    g.fillStyle = 'rgba(255,248,240,.42)'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(64,48,58,.2)'; g.fillRect(x - 60, floor - 8, 120, 16);
+    const h = 270, w = h * hero.width / (hero.height || 1);
+    if (hero.complete && !(hurt > 0 && (hurt * 10 | 0) % 2)) { g.save(); g.translate(x, floor - (walk && (walk * 9 | 0) % 2 ? 12 : 0)); if (walk) g.rotate(dir * .06); g.drawImage(hero, -w / 2, -h, w, h); g.restore(); }
+    items.forEach(i => draw(i.id, i.x + Math.sin(i.a) * 7, i.y, i.bad ? 100 : 78));
+    g.font = `600 40px ${HAND}`; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round';
+    pops = pops.filter(p => { p.t -= dt; p.y -= 70 * dt; g.strokeStyle = '#FFFCF8'; g.fillStyle = '#A5566B'; g.strokeText(p.s, p.x, p.y); g.fillText(p.s, p.x, p.y); return p.t > 0; });
+    hud(); if (left > 0 && life > 0) return requestAnimationFrame(step);
+    cv.onpointermove = cv.onpointerdown = null;
+    $('#g-o').innerHTML = `<div class="paper-card"><img class="endchar" src="${Pixel.charUrl(S.user.char)}" alt=""><h2>${life ? 'อิ่มแล้ว' : 'เปียกหมดแล้ว'} ได้ ${score} คะแนน</h2>${score ? reward('catch', Math.ceil(score / 4), score, (a, b) => a > b) : '<p>รอบหน้าลองยืนกลางจอ จะไปทันทั้งสองฝั่ง</p>'}<div class="acts">${btn('เล่นอีกรอบ', 'catchGo')}${link('ไปแต่งตัว', '#/dress', { kind: 'soft' })}</div></div>`;
+    $('#g-o').hidden = false; $('.game .purse').outerHTML = purse(); $('#g-o .btn').focus({ preventScroll: true });
+  };
+  hud(); requestAnimationFrame(step);
+};
+
+// ---------- จับคู่ ----------
+let MT;
+const MATCH = { j3: 'เครื่องบิน', j5: 'เฮลิคอปเตอร์', j1: 'บอลลูน', j8: 'รถไฟความเร็วสูง', j11: 'รถบัสชมพู', j14: 'แท็กซี่', j15: 'จักรยาน', j16: 'สกูตเตอร์', j17: 'เรือสำราญ', j19: 'เรือใบ', j24: 'รถบ้าน', j27: 'กระเป๋าเดินทาง', j32: 'แผนที่', j33: 'เข็มทิศ', j64: 'รุ้ง', j46: 'ซากุระ', h0: 'ชานมไข่มุก', h26: 'ครัวซองต์', c10: 'แมวขาว', c11: 'ชิบะ' };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const matchView = () => ({ title: 'จับคู่ของเที่ยว', back: '#/play', html: `<div class="game"><header class="split"><h1>จับคู่ของเที่ยว</h1>${purse()}</header><div class="split"><div class="chips">${chip('6 คู่', true, 'matchSize', { n: 6 })}${chip('8 คู่', false, 'matchSize', { n: 8 })}</div><p>เปิดไป <b id="m-n">0</b> ตา</p></div><div id="m-b" class="match"></div><div id="m-e" aria-live="polite"></div></div>`, mount: () => matchNew(6) });
+function matchNew(n) {
+  const ids = shuffle(Object.keys(MATCH)).slice(0, n); MT = { n, cards: shuffle([...ids, ...ids]), up: [], done: 0, moves: 0 };
+  $('#m-b').innerHTML = MT.cards.map((id, i) => `<button type="button" class="mc" data-act="flip" data-i="${i}" aria-label="การ์ดใบที่ ${i + 1} ยังคว่ำอยู่"><img class="bk" src="${SPR.g12}" alt=""><img class="ft" src="${SPR[id]}" alt=""></button>`).join(''); $('#m-n').textContent = 0; $('#m-e').innerHTML = '';
+}
+const turn = (el, on) => { const i = +el.dataset.i; el.classList.toggle('up', on); el.setAttribute('aria-label', on ? MATCH[MT.cards[i]] : `การ์ดใบที่ ${i + 1} ยังคว่ำอยู่`); };
+Object.assign(ACT, {
+  matchSize(el) { $$('[data-act=matchSize]').forEach(b => b.setAttribute('aria-pressed', b === el)); matchNew(+el.dataset.n); },
+  matchAgain() { matchNew(MT.n); },
+  flip(el) {
+    const m = MT; if (el.classList.contains('up') || m.up.length > 1) return;
+    turn(el, true); m.up.push(el); if (m.up.length < 2) return;
+    $('#m-n').textContent = ++m.moves; const [a, b] = m.up;
+    if (m.cards[a.dataset.i] !== m.cards[b.dataset.i]) return void setTimeout(() => { if (m !== MT || !a.isConnected) return; turn(a, false); turn(b, false); m.up = []; }, 850);
+    a.classList.add('ok'); b.classList.add('ok'); m.up = []; if (++m.done < m.n) return;
+    $('#m-e').innerHTML = `<div class="paper-card"><img class="endchar" src="${Pixel.charUrl(S.user.char)}" alt=""><h2>ครบทุกคู่ใน ${m.moves} ตา</h2>${reward(m.n === 6 ? 'match' : 'match8', Math.max(4, m.n * 3 - m.moves), m.moves, (x, y) => x < y)}<div class="acts">${btn('เล่นอีกรอบ', 'matchAgain')}${link('ไปแต่งตัว', '#/dress', { kind: 'soft' })}</div></div>`;
+    $('.game .purse').outerHTML = purse(); $('#m-e').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  },
+});
