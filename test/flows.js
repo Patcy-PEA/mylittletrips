@@ -7,7 +7,8 @@ window.flows = async () => {
   const set = (s, v) => { const e = $(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
   const submit = async s => { $(s).requestSubmit(); await wait(); };
   const t = async (name, f) => { try { const r = await f(); out.push(`${r === false ? 'FAIL' : 'ok'} ${name}${typeof r === 'string' ? ': ' + r : ''}`); } catch (e) { out.push(`FAIL ${name}: ${e.message}`); } };
-  seed(); await nav('#/home'); render();
+  if (!window.demo) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = 'test/demo.js'; e.onload = ok; e.onerror = no; document.head.append(e); });
+  demo(); await nav('#/home'); render();
 
   await t('ค้นหาชื่อเมืองไปหน้าเมือง', async () => { set('.search input', 'โซล'); await submit('.search'); await wait(400); return $('#ex-title').textContent.includes('โซล'); });
   await t('ตัวกรองลดจำนวนผลลัพธ์', async () => { const n = results().length; ACT.setF({ dataset: { k: 'rating', v: '4.7' } }); await wait(400); return results().length < n && results().every(p => p.rating >= 4.7); });

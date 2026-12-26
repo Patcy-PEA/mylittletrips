@@ -14,7 +14,7 @@ async function open(extra, dbg) {
 }
 try {
   await wait(500); const a = await open([], 9331), t0 = Date.now(); await a.send('Page.navigate', { url: BASE }); await wait(2500);
-  console.log('มีเน็ต:', await a.run(`await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(r,40000))]);await new Promise(r=>setTimeout(r,300));S.trips[0].name='แก้ก่อนตัดเน็ต';save();const c=await caches.open('little-trip-shell');return JSON.stringify({sw:!!navigator.serviceWorker.controller,files:(await c.keys()).length,toast:document.querySelector('#toasts').innerText})`), `${Date.now() - t0} ms`);
+  console.log('มีเน็ต:', await a.run(`await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(r,40000))]);await new Promise(r=>setTimeout(r,300));if (!window.demo) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = 'test/demo.js'; e.onload = ok; e.onerror = no; document.head.append(e); });demo();S.trips[0].name='แก้ก่อนตัดเน็ต';save();const c=await caches.open('little-trip-shell');return JSON.stringify({sw:!!navigator.serviceWorker.controller,files:(await c.keys()).length,toast:document.querySelector('#toasts').innerText})`), `${Date.now() - t0} ms`);
   await a.run(`location.reload()`); await wait(4000); await a.close();
   srv?.kill(); srv = null;
   const b = await open(['--host-resolver-rules=MAP * ~NOTFOUND'], 9332), t1 = Date.now(); await b.send('Page.navigate', { url: BASE });

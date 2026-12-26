@@ -7,6 +7,8 @@ console.error = (...a) => { errs.push(`${location.hash} ${a.map(x => x?.stack ||
 const ROUTES = ['home', 'explore', 'explore?view=map', 'place/moon-butter', 'place/gyeongbok', 'food', 'food/seoul', 'photo', 'photo/gyeongbok', 'gmaps', 'trips', 'plan', 'plan/seoul-trip', 'trip/seoul-trip', 'trip/seoul-trip/day/1', 'trip/seoul-trip/moments', 'trip/cm-trip/moments', 'trip/seoul-trip/places', 'trip/seoul-trip/budget', 'trip/seoul-trip/check', 'trip/seoul-trip/people', 'trip/seoul-trip/sos', 'trip/cm-trip', 'polaroid', 'memories', 'memories?tab=polas', 'memories?tab=albums','diary/cm-page', 'play', 'play/catch', 'play/match', 'play/crush', 'dress', 'profile', 'install', 'design'];
 window.sweep = async () => {
   const bad = [];
+  if (!window.demo) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = 'test/demo.js'; e.onload = ok; e.onerror = no; document.head.append(e); });
+  if (!S.trips.length) demo();
   for (const r of ROUTES) {
     location.hash = '#/' + r; await new Promise(z => setTimeout(z, 420));
     const W = document.documentElement.clientWidth, main = document.querySelector('#main');
