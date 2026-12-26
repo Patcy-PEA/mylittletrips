@@ -118,7 +118,7 @@ const nextTrip = () => S.trips.filter(t => phase(t) !== 'past').sort((a, b) => a
 const chars = t => t.members.map(m => m.char);
 
 function seed() { // เริ่มแบบว่าง ให้เจ้าของแอปเพิ่มเอง
-  S = { user: { name: 'ฉัน', char: { sp: 'i7', pet: 'm14' } }, favs: [], trips: [], pages: [], polas: [] };
+  S = { user: { name: 'ฉัน', char: { sp: 'i7', pet: 'm14' } }, favs: [], trips: [], pages: [], polas: [], clean: 1 };
   save();
 }
 const finite = (v, d, a, b) => Number.isFinite(+v) ? clamp(+v, a, b) : d;
@@ -139,7 +139,18 @@ const unpack = s => { try { return safeTrip(JSON.parse(new TextDecoder().decode(
 
 /** น้องตัวตั้งต้นเดิมเป็นแมวขาว เปลี่ยนเป็นเฟรนช์บูลด็อกครีมให้ครั้งเดียว หลังจากนั้นเลือกแมวกลับได้ */
 function newPet() { if (S.pup) return; S.pup = 1; [S.user, ...S.trips.flatMap(t => t.members || [])].forEach(m => { if (m.char?.pet === 'c10') m.char.pet = 'm14'; }); save(); }
-function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; } if (!S?.user || !Array.isArray(S.trips)) seed(); newPet(); Object.values(S.cities || {}).forEach(registerCity); Object.values(S.gp || {}).forEach(registerG); }
+/** ล้างข้อมูลตัวอย่างที่เคยใส่ให้ตอนเปิดแอปครั้งแรก ครั้งเดียว ของที่สร้างเองไม่แตะ */
+function dropDemo() {
+  if (S.clean) return; S.clean = 1;
+  const ids = ['seoul-trip', 'kyoto-trip', 'cm-trip'];
+  if (S.trips.some(t => ids.includes(t.id)) || (S.pages || []).some(p => p.id === 'cm-page')) {
+    S.trips = S.trips.filter(t => !ids.includes(t.id)); S.pages = (S.pages || []).filter(p => p.id !== 'cm-page');
+    S.favs = (S.favs || []).filter(f => !['moon-butter', 'matcha-hanok', 'dalbit', 'usagi', 'bap-sang', 'khaosoi', 'song-wat', 'cheonggye'].includes(f));
+    if (S.user.name === 'มินท์') S.user.name = 'ฉัน';
+  }
+  save();
+}
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; } if (!S?.user || !Array.isArray(S.trips)) seed(); dropDemo(); newPet(); Object.values(S.cities || {}).forEach(registerCity); Object.values(S.gp || {}).forEach(registerG); }
 
 // ---------- Components ----------
 const img = (n, w, alt = '', cls = '', scene = 'cafe') => `<img class="ph ${cls}" src="${n < 0 ? Pixel.scene(scene) : photoUrl(n, w)}" alt="${esc(alt)}" loading="lazy" data-scene="${scene}">`;

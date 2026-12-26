@@ -3,7 +3,7 @@ window.demo = function () {
   const me = { sp: 'i7', pet: 'm14' };
   const june = { sp: 'i2', top: 't14', bot: 't36' };
   const ploy = { sp: 'i7', hairc: 'c4', hat: 'g6', top: 'i14', bot: 'i34', pet: 'a8' };
-  S = { user: { name: 'มินท์', char: me }, favs: ['moon-butter', 'matcha-hanok', 'dalbit', 'usagi', 'bap-sang', 'khaosoi', 'song-wat', 'cheonggye'], trips: [], pages: [], polas: [] };
+  S = { user: { name: 'มินท์', char: me }, favs: ['moon-butter', 'matcha-hanok', 'dalbit', 'usagi', 'bap-sang', 'khaosoi', 'song-wat', 'cheonggye'], trips: [], pages: [], polas: [], clean: 1 };
   const m = (name, char, role) => ({ name, char, role });
   const s = addDays(today(), 18);
   const seoul = makeTrip({ id: 'seoul-trip', name: 'โซล กับขนมปังไม่จำกัด', city: 'seoul', start: s, end: addDays(s, 4), travelers: 2, with: 'friends', budget: 38000, prefs: ['cozy', 'foodie', 'photo'], members: [m('มินท์', me, 'owner'), m('จูน', june, 'edit')] });
