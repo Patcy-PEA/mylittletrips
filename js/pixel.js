@@ -172,6 +172,8 @@ const Pixel = (() => {
     for (let i = 3; i < d.length; i += 4) if (d[i] > 127) { const x = (i >> 2) % w; if (x < a) a = x; if (x > b) b = x; }
     return [mid - a * k, b * k - mid];
   };
+  // รูปน้องที่หันหน้าไปทางซ้าย กลับด้านตอนเดินไปทางขวา
+  const FACES_LEFT = ['m2', 'm9', 'm14', 'm15', 'm16', 'm17', 'm18a', 'm19', 'm24', 'm32', 'm40', 'm41', 'm42', 'm43', 'k53'];
   /** กระโดดไปทางขวาด้วยกัน เฟรม 0 ทุกคนลอยพร้อมกัน เฟรม 1 ทุกคนแตะพื้นแล้วสัตว์เลี้ยงลอย (รองเท้าเป็นรูปหน้าตรง ท่าเดินจึงดูไม่ไปไหน) */
   const walkUrl = (list, step) => { const cs = list.slice(0, 4).map(c => ({ ...clean(c), hold: 'none' })), pal = cs.find(c => c.pet !== 'none'); return toUrl('w' + step + JSON.stringify(cs), () => {
     const L = pal ? 220 : 122, FLOOR = 350, HOP = 26; let cx = L, last = null;
@@ -180,7 +182,7 @@ const Pixel = (() => {
       last = { hand, girl }; return { im, w, h, mid, cx, girl }; });
     const cv = make(cx + 110, FLOOR + 4), g = cv.getContext('2d'), shade = (x, w) => RR(g, 'rgba(64,48,58,.18)', Math.round(x - w / 2), FLOOR - 8, w, 10, 4);
     const dust = (x, y, r) => { g.fillStyle = '#D9C3B4'; g.fillRect(x + 4, y, r - 8, r); g.fillRect(x, y + 4, r, r - 8); };
-    if (pal) { const p = pet(pal), h = p.height * .72, w = p.width * .72; if (step) shade(64, 90); g.drawImage(p, 64 - w / 2, FLOOR - h - (step ? HOP * .7 : 0), w, h); }
+    if (pal) { const p = pet(pal), h = p.height * .72, w = p.width * .72; if (step) shade(64, 90); g.save(); g.translate(64, 0); if (FACES_LEFT.includes(pal.pet)) g.scale(-1, 1); g.drawImage(p, -w / 2, FLOOR - h - (step ? HOP * .7 : 0), w, h); g.restore(); }
     else if (step) { dust(8, FLOOR - 22, 16); dust(28, FLOOR - 12, 12); }
     if (!step) men.forEach(m => shade(m.cx, 96));
     men.sort((a, b) => b.girl - a.girl).forEach(m => g.drawImage(m.im, m.cx - m.mid, FLOOR - m.h - (step ? 0 : HOP), m.w, m.h)); // ผมยาวอยู่ชั้นหลัง จะได้ไม่บังแว่น
