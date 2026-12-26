@@ -160,7 +160,16 @@ const Pixel = (() => {
         put(c.hat, w, cx + (band ? 0 : hw * .02), y, band || c.hat === 'g4' ? 0 : .08);
       })();
     }
-    if (c.hold !== 'none') { const p = IM[c.hold], w = Math.min(72, 86 * p.width / p.height); put(c.hold, w, PX + im.width * .84, PT + im.height * .8, .1); }
+    if (c.hold !== 'none') {
+      const p = IM[c.hold], w = Math.min(52, 62 * p.width / p.height), h = w * p.height / p.width;
+      if (!DOLL[id]) put(c.hold, w, PX + im.width * .84, PT + im.height * .8, .1);
+      else { // ของอยู่ในมือ: หูกระเป๋า (หรือกลางของ) ตรงมือ แล้ววาดมือเดิมทับ
+        const [mx, my] = id === 'i7' ? [134, 183] : [122, 184], bag = /กระเป๋า|ถุง|เป้/.test(WEAR.hold[c.hold]) && !/เดินทาง|คาดอก/.test(WEAR.hold[c.hold]);
+        const under = make(cv.width, cv.height); under.getContext('2d').drawImage(cv, 0, 0);
+        put(c.hold, w, PX + mx + 5, PT + my + (bag ? h * .38 : -h * .12));
+        if (bag) { g.save(); g.beginPath(); g.ellipse(PX + mx, PT + my, 7, 7, 0, 0, 7); g.clip(); g.drawImage(under, 0, 0); g.restore(); }
+      }
+    }
     cache.set(key, cv); return cv;
   }
   const toUrl = (key, fn) => { if (cache.size > 400) cache.clear(); if (!cache.has(key)) cache.set(key, fn().toDataURL()); return cache.get(key); };
