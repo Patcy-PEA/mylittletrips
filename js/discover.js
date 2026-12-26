@@ -104,7 +104,7 @@ function addSheet(tid) {
 ACT.newTripFor = el => { adding.forEach(i => S.favs.includes(i) || S.favs.push(i)); save(); closeSheet(); go(`#/plan?city=${el.dataset.city}`); };
 const SUBMIT = {
   noop() {},
-  search(f) { const q = formData(f).q.trim(), c = READY.find(([, c]) => q && (c.name.toLowerCase() === q.toLowerCase() || c.th === q)); go(c ? `#/explore?city=${c[0]}` : `#/explore?q=${encodeURIComponent(q)}`); },
+  search(f) { const q = formData(f).q.trim(), c = READY.find(([, c]) => q && (c.name.toLowerCase() === q.toLowerCase() || c.th === q)); if (c) go(`#/explore?city=${c[0]}`); else if (q) nearGo(q); else go('#/explore'); }, // พิมพ์คำอื่น = หาใกล้ตัวก่อน
   addPlace(f) { const { tid, d, slot } = formData(f), t = trip(tid); adding.forEach(pid => t.days[d][slot].push({ id: uid(), pid, love: [] })); save(); closeSheet(); toast(`เพิ่มลงวันที่ ${+d + 1} แล้ว`); if (location.hash.includes('/trip/')) render(true); },
 };
 const trip = id => S.trips.find(t => t.id === id);
