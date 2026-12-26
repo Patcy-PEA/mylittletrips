@@ -4,7 +4,7 @@ addEventListener('error', e => e.message && errs.push(`${location.hash} ${e.mess
 addEventListener('unhandledrejection', e => errs.push(`${location.hash} rejection: ${e.reason}`));
 const consoleError = console.error;
 console.error = (...a) => { errs.push(`${location.hash} ${a.map(x => x?.stack || x).join(' ').slice(0, 300)}`); consoleError(...a); };
-const ROUTES = ['home', 'explore', 'explore?view=map', 'place/moon-butter', 'place/gyeongbok', 'food', 'food/seoul', 'photo', 'photo/gyeongbok', 'gmaps', 'trips', 'plan', 'plan/seoul-trip', 'trip/seoul-trip', 'trip/seoul-trip/day/1', 'trip/seoul-trip/moments', 'trip/cm-trip/moments', 'trip/seoul-trip/places', 'trip/seoul-trip/budget', 'trip/seoul-trip/check', 'trip/seoul-trip/people', 'trip/seoul-trip/sos', 'trip/cm-trip', 'polaroid', 'memories', 'memories?tab=polas', 'memories?tab=albums','diary/cm-page', 'play', 'play/catch', 'play/match', 'dress', 'profile', 'design'];
+const ROUTES = ['home', 'explore', 'explore?view=map', 'place/moon-butter', 'place/gyeongbok', 'food', 'food/seoul', 'photo', 'photo/gyeongbok', 'gmaps', 'trips', 'plan', 'plan/seoul-trip', 'trip/seoul-trip', 'trip/seoul-trip/day/1', 'trip/seoul-trip/moments', 'trip/cm-trip/moments', 'trip/seoul-trip/places', 'trip/seoul-trip/budget', 'trip/seoul-trip/check', 'trip/seoul-trip/people', 'trip/seoul-trip/sos', 'trip/cm-trip', 'polaroid', 'memories', 'memories?tab=polas', 'memories?tab=albums','diary/cm-page', 'play', 'play/catch', 'play/match', 'dress', 'profile', 'install', 'design'];
 window.sweep = async () => {
   const bad = [];
   for (const r of ROUTES) {

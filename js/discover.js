@@ -27,7 +27,8 @@ VIEWS.home = () => {
   ${section('ร้านอาหารยอดนิยม', `<div class="rail minis">${PLACES.filter(has('restaurant', 'local')).sort(byPop).slice(0, 8).map(placeMini).join('')}</div>`, ['Food & Cafe guide', '#/food'])}
   ${section('ระหว่างรอทริป', playCards(), ['มุมเล่น', '#/play'])}
   ${section('มุมที่ควรไปให้ทันแสง', `<div class="rail polas">${PHOTO_SPOTS.slice(0, 6).map((s, i) => polaroid(PLACE[s.id].photo, `${CITIES[PLACE[s.id].city].name} ${s.light[0]}:00`, `#/photo/${s.id}`, [-3, 2, -1.5, 3, -2, 1.5][i], PLACE[s.id].scene)).join('')}</div>`, ['Photo spot guide', '#/photo'])}
-  ${section('ยืมแผนนี้ไปใช้ได้เลย', `<div class="ideas">${IDEAS.map(i => `<a class="idea" href="#/plan?${new URLSearchParams({ city: i.city, days: i.days, with: i.with, travelers: i.travelers, budget: i.budget, prefs: i.prefs.join() })}">${img(i.photo, 700, '', '', 'field')}<b>${i.title}</b><span>${CITIES[i.city].name} ${i.days} วัน งบรวม ${baht(i.budget)}</span></a>`).join('')}</div>`)}` };
+  ${section('ยืมแผนนี้ไปใช้ได้เลย', `<div class="ideas">${IDEAS.map(i => `<a class="idea" href="#/plan?${new URLSearchParams({ city: i.city, days: i.days, with: i.with, travelers: i.travelers, budget: i.budget, prefs: i.prefs.join() })}">${img(i.photo, 700, '', '', 'field')}<b>${i.title}</b><span>${CITIES[i.city].name} ${i.days} วัน งบรวม ${baht(i.budget)}</span></a>`).join('')}</div>`)}
+  ${installCard()}` };
 };
 
 // ---------- Explore ----------

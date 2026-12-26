@@ -2,7 +2,7 @@
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
 const NAV = [['home', 'Home', 'home'], ['explore', 'Explore', 'compass'], ['trips', 'My Trips', 'suitcase'], ['memories', 'Memories', 'heart'], ['profile', 'Profile', 'user']];
 const TOP = [['home', 'Home'], ['explore', 'Explore'], ['food', 'Food & Cafe'], ['photo', 'Photo spots'], ['trips', 'My Trips'], ['memories', 'Memories'], ['play', 'Play']];
-const PARENT = { place: 'explore', trip: 'trips', plan: 'trips', join: 'trips', polaroid: 'memories', diary: 'memories', album: 'memories', design: 'profile', dress: 'play', gmaps: 'explore' };
+const PARENT = { place: 'explore', trip: 'trips', plan: 'trips', join: 'trips', polaroid: 'memories', diary: 'memories', album: 'memories', design: 'profile', install: 'profile', dress: 'play', gmaps: 'explore' };
 function route() {
   const [p, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), [name = 'home', ...a] = p.split('/').filter(Boolean);
   return { name, a, q: Object.fromEntries(new URLSearchParams(q)) };
