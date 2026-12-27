@@ -31,7 +31,8 @@ const SETS = [ // ช่องที่สาม: g = เฉพาะหญิ�
 const HGRP = { short: 'ผมสั้น', long: 'ผมยาว', extra: 'พิเศษ' };
 const HLONG = new Set([28, 41, 60, 69, 70, 78, 79, 89, 90, 104]), HEXTRA = new Set([29, 32, 38, 39, 40, 42, 58, 59, 62, 63, 64, 67, 68, 71, 72, 73, 74, 75, 80, 81, 82, 83, 84, 85, 86, 87, 105]);
 const hairGroup = id => HEXTRA.has(+id.slice(2)) ? 'extra' : HLONG.has(+id.slice(2)) ? 'long' : 'short';
-const KEEP = ['hairs', 'hairc', 'eyec', 'pet', 'petw', 'peta'];
+const KEEP = ['hairs', 'hairc', 'eyec', 'pet', 'pet2', 'pet3', 'petw', 'peta'];
+const withPets = (c, list) => ({ ...c, pet: list[0] || 'none', pet2: list[1] || 'none', pet3: list[2] || 'none' });
 /** ตัวละครในชุดเริ่มต้น เก็บเฉพาะหน้า ผม และสัตว์เลี้ยง */
 const bare = c => { const d = toDoll(Pixel.clean(c)); return Pixel.clean(Object.fromEntries([['sp', d.sp], ...KEEP.map(k => [k, d[k]])])); };
 const dressIn = (c, i) => Pixel.clean({ ...bare(c), ...SETS[i][1] });
@@ -52,7 +53,7 @@ function dresser(el, cfg, changed) {
   };
   const key = () => ({ dress: 'top', thai: 'top', look: 'sp' })[tab] || tab;
   const draw = (all = true) => {
-    $('.dress-p', el).innerHTML = `<img src="${Pixel.charUrl(c)}" alt="ตัวละครตอนนี้">${c.pet !== 'none' ? `<img class="pet" src="${Pixel.petUrl(c)}" alt="${Pixel.WEAR.pet[c.pet]}">` : ''}`;
+    $('.dress-p', el).innerHTML = `<img src="${Pixel.charUrl(c)}" alt="ตัวละครตอนนี้">${Pixel.petsOf(c).map((id, i) => `<img class="pet" src="${Pixel.petUrl(i ? { pet: id } : c)}" alt="${Pixel.WEAR.pet[id]}">`).join('')}`;
     if (all) {
       const mine = DGRP.find(g => g[2].includes(tab));
       $('.dress-g', el).innerHTML = DGRP.map(([l, p, ks]) => `<button type="button" class="chip" data-g="${ks[0]}" aria-pressed="${ks === mine[2]}"><img src="${/^i[27]$/.test(p) ? Pixel.faceUrl({ sp: p }) : SPR[p]}" alt="">${l}</button>`).join('');
@@ -62,8 +63,9 @@ function dresser(el, cfg, changed) {
       $('.dress-o', el).innerHTML = opts().map(([k, l]) => `<button type="button" data-v="${k}" aria-label="${l}" title="${l}">${k === 'none' ? ic('x', 26) : tab === 'hairc' || tab === 'eyec' ? `<i class="dye" style="--c:${Pixel.TINT[k]}"></i>` : `<img src="${tab === 'sp' ? Pixel.charUrl({ sp: k }) : tab === 'look' ? Pixel.charUrl(dressIn(c, k)) : SPR[k]}" alt="">${tab === 'sp' || tab === 'look' ? `<span>${l}</span>` : ''}`}</button>`).join('');
       $('.dress-o', el).classList.toggle('sexes', tab === 'sp'); $('.dress-o', el).classList.toggle('looks', tab === 'look'); const n = mine[2].length; $('.dress-t', el).hidden = n < 2; $('.dress-t', el).style.setProperty('--n', n > 5 ? 3 : n);
     }
-    $$('[data-v]', el).forEach(b => b.setAttribute('aria-pressed', c[key()] === b.dataset.v));
-    $('.dress-n', el).textContent = tab === 'hat' && Pixel.hatted(c) ? 'ลุคนี้มีหมวกในตัวแล้ว เลือกเสื้อผ้าแยกชิ้นก่อน แล้วจะเปลี่ยนหมวกได้' : tab === 'bot' && isDress() ? 'ตอนนี้ใส่ชุดเต็มตัวอยู่ เลือกท่อนล่างแล้วจะเปลี่ยนเป็นเสื้อให้' : (tab === 'petw' || tab === 'peta') ? 'ใส่ได้กับเฟรนช์บูลด็อกขาวและแมวขาวน้อย เลือกชุดแล้วน้องจะมาเอง' : '';
+    const pals = Pixel.petsOf(c);
+    $$('[data-v]', el).forEach(b => b.setAttribute('aria-pressed', tab === 'pet' ? (b.dataset.v === 'none' ? !pals.length : pals.includes(b.dataset.v)) : c[key()] === b.dataset.v));
+    $('.dress-n', el).textContent = tab === 'pet' ? 'เลี้ยงได้สูงสุด 3 ตัว แตะตัวที่เลือกอยู่อีกครั้งเพื่อเอาออก ชุดน้องใส่ให้ตัวแรก' : tab === 'hat' && Pixel.hatted(c) ? 'ลุคนี้มีหมวกในตัวแล้ว เลือกเสื้อผ้าแยกชิ้นก่อน แล้วจะเปลี่ยนหมวกได้' : tab === 'bot' && isDress() ? 'ตอนนี้ใส่ชุดเต็มตัวอยู่ เลือกท่อนล่างแล้วจะเปลี่ยนเป็นเสื้อให้' : (tab === 'petw' || tab === 'peta') ? 'ใส่ได้กับเฟรนช์บูลด็อกขาวและแมวขาวน้อย เลือกชุดแล้วน้องจะมาเอง' : '';
   };
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -73,7 +75,14 @@ function dresser(el, cfg, changed) {
     const v = b.dataset.v;
     if (tab === 'look') c = dressIn(c, +v);
     else if (tab === 'sp') c = { ...c, sp: v };
-    else if ((tab === 'petw' || tab === 'peta') && v !== 'none') c = { ...c, [tab]: v, pet: Pixel.PET_DOLL[c.pet] ? c.pet : tab === 'petw' && +v.slice(1) >= 40 ? 'n35' : 'n2' };
+    else if ((tab === 'petw' || tab === 'peta') && v !== 'none') { // ชุดใส่กับน้องที่แต่งตัวได้ ย้ายขึ้นมาเป็นตัวแรก
+      const pals = Pixel.petsOf(c), doll = pals.find(p => Pixel.PET_DOLL[p]);
+      c = withPets({ ...c, [tab]: v }, doll ? [doll, ...pals.filter(p => p !== doll)] : [tab === 'petw' && +v.slice(1) >= 40 ? 'n35' : 'n2', ...pals.slice(1)]);
+    } else if (tab === 'pet') {
+      const had = Pixel.petsOf(c);
+      if (v !== 'none' && !had.includes(v) && had.length >= 3) return toast('เลี้ยงได้สูงสุด 3 ตัว แตะตัวที่เลือกอยู่เพื่อเอาออกก่อน');
+      c = withPets(c, v === 'none' ? [] : had.includes(v) ? had.filter(x => x !== v) : [...had, v]);
+    }
     else { if (Pixel.CLOTH[key()] || tab === 'neck') c = toDoll(c); c = { ...c, [key()]: v }; if (tab === 'bot' && isDress()) c.top = 'i16'; }
     c = Pixel.clean(c); draw(false); changed(c);
   };
