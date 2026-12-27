@@ -89,6 +89,11 @@ window.flows = async () => {
     const lost = $('#k-o').textContent.includes('ตาหมดแล้ว') && G().lv === 2; await click('[data-act=crushGo]'); return lost && CR.n === 2 && CR.moves === 20;
   });
   await t('น้องตัวตั้งต้นเดิมเปลี่ยนจากแมวเป็นเฟรนช์บูลด็อกครั้งเดียว', () => { const was = S.user.char.pet; S.pup = 0; S.user.char.pet = 'c10'; newPet(); const a = S.user.char.pet; S.user.char.pet = 'c10'; newPet(); const b = S.user.char.pet; S.user.char.pet = was; return a === 'm14' && b === 'c10'; });
+  await t('เกมมีระดับความยาก', async () => {
+    await nav('#/play/match'); await click('[data-act=matchSize][data-n="12"]'); const m = MT.cards.length === 24 && $$('.mc').length === 24; await click('[data-act=matchSize][data-n="6"]');
+    await nav('#/play/catch'); const c = $$('[data-act=catchLv]').length === 3; await click('[data-act=catchLv][data-n="2"]'); const hard = catchLv === 2; await click('[data-act=catchLv][data-n="0"]');
+    return m && c && hard && Crush.level(1).moves === 20 && Crush.level(12).moves === 19 && Crush.level(99).moves === 15;
+  });
   await t('เกมจับคู่จบแล้วได้หัวใจ',async () => { await nav('#/play/match'); const h = G().hearts; for (const id of [...new Set(MT.cards)]) for (const i of MT.cards.map((c, k) => c === id ? k : -1).filter(k => k >= 0)) $(`[data-i="${i}"].mc`).click(); await wait(); return G().hearts === h + 12 && G().best.match === 6; });
   await t('หน้าแต่งกดบันทึกหรือยกเลิกได้', async () => {
     await nav('#/diary/cm-page'); await until(() => stage?.bg); const title = () => S.pages.find(x => x.id === 'cm-page').title, was = title();

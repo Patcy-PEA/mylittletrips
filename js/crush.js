@@ -52,7 +52,7 @@ const Crush = (() => {
   function level(n) {
     const d = Math.min(n, 20), kinds = n < 7 ? 5 : 6, want = {}, t = n < 3 ? 1 : n < 9 ? 2 : 3;
     for (let i = 0; i < t; i++) want[(n + i * 2) % kinds] = (t === 3 ? 12 : 14) + (d * .3 | 0);
-    return { kinds, want, moves: 20 };
+    return { kinds, want, moves: Math.max(15, 20 - (Math.max(0, n - 8) / 4 | 0)) };
   }
   return { C, R, N, RAIN, row, col, near, runs, swapped, magic, legal, moves, clear, fuse, fall, fresh, level };
 })();
