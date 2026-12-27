@@ -32,7 +32,8 @@ async function page(e) {
   if (!saved) return fresh;
   return Promise.race([fresh.then(r => r.clone()), new Promise(r => setTimeout(r, 4000, saved))]).catch(() => saved);
 }
-const lib = async req => await caches.match(req.url, { cacheName: SHELL, ignoreVary: true }) || fetch(req);
+// ไม่มีเน็ตแล้วขอไฟล์เดิมด้วยเลข ?v= อื่น (เช่นไอคอนติดตั้ง) ใช้ตัวที่เก็บไว้แทน
+const lib = async req => await caches.match(req.url, { cacheName: SHELL, ignoreVary: true }) || fetch(req).catch(async () => await caches.match(req.url, { cacheName: SHELL, ignoreVary: true, ignoreSearch: true }) || Response.error());
 async function photo(req, e) {
   const c = await caches.open(PHOTOS), old = await c.match(req.url, { ignoreVary: true }); if (old) return old;
   const r = await get(req.url), copy = r.clone();
