@@ -1,5 +1,5 @@
 /* มุมเล่น: รับของอร่อย และจับคู่ของเที่ยว (เรียงของเที่ยวอยู่ใน crush.js) */
-const best = k => k === 'crush' ? (G().lv > 1 ? `ผ่านแล้ว ${G().lv - 1} ด่าน` : 'ยังไม่เคยเล่น') : G().best[k] ? `สถิติ ${G().best[k]} ${k === 'catch' ? 'คะแนน' : 'ตา'}` : 'ยังไม่เคยเล่น';
+const best = k => k === 'tap' ? (tapStars().filter(Boolean).length ? `ผ่านแล้ว ${tapStars().filter(Boolean).length} ด่าน` : 'ยังไม่เคยเล่น') : k === 'crush' ? (G().lv > 1 ? `ผ่านแล้ว ${G().lv - 1} ด่าน` : 'ยังไม่เคยเล่น') : G().best[k] ? `สถิติ ${G().best[k]} ${k === 'catch' ? 'คะแนน' : 'ตา'}` : 'ยังไม่เคยเล่น';
 /** รูปปกของแต่ละเกม จัดของให้เห็นว่าเกมเล่นอะไร [รูป, ซ้าย%, บน%, กว้าง%, คลาส] */
 function gameArt(kind) {
   const art = (id, x, y, w, cls = '') => `<img class="${cls}" src="${Pixel.propUrl(id, 90)}" style="left:${x}%;top:${y}%;width:${w}%" alt="">`;
@@ -7,6 +7,7 @@ function gameArt(kind) {
   const scene = id => ` style="background-image:url(${Pixel.scene(id, [S.user.char])})"`;
   let body = '', bg = '';
   if (kind === 'dress') { bg = scene('bedroom'); body = art('t55', 6, 8, 16, 'bob b1') + art('g5', 77, 6, 16, 'bob b2') + art('t66', 5, 56, 16, 'bob b2') + art('g27', 79, 60, 17, 'bob b1'); }
+  if (kind === 'tap') body = `<span class="cv-lanes">${LANE_ART.map((id, i) => `<i style="--t:${LANE_COL[i]}"><img class="bob b${i % 2 + 1}" src="${SPR[id]}" alt=""></i>`).join('')}</span>`;
   if (kind === 'crush') {
     const rows = [[2, 0, 1, 3, 4, 2], [0, 1, 1, 1, 5, 3], [3, 4, 2, 5, 0, 1]];
     body = `<span class="cv-grid">${rows.map((r, y) => r.map((k, x) => `<i class="${y === 1 && x > 0 && x < 4 ? 'hit' : ''}" style="--t:${KINDS[k][2]}"><img src="${SPR[KINDS[k][0]]}" alt=""></i>`).join('')).join('')}</span>`;
@@ -16,13 +17,15 @@ function gameArt(kind) {
   return `<span class="gart cv-${kind}" aria-hidden="true"${bg}>${body}</span>`;
 }
 const playCards = () => `<div class="ideas four">${[
-  ['dress', '#/dress', 'ห้องแต่งตัว', 'เสื้อผ้า หมวก กระเป๋า แล้วถ่ายรูปเก็บ'],
+  ['tap', '#/play/tap', 'กดตามจังหวะ', `5 ด่าน 5 เพลง แตะของกินตามบีต ${best('tap')}`],
   ['crush', '#/play/crush', 'เรียงของเที่ยว', `สลับให้เรียง 3 ชิ้น เก็บให้ครบก่อนตาหมด ${best('crush')}`],
   ['catch', '#/play/catch', 'รับของอร่อย', `วิ่งรับขนม หลบเมฆฝน ${best('catch')}`],
   ['match', '#/play/match', 'จับคู่ของเที่ยว', `เปิดการ์ดหาคู่ที่เหมือนกัน ${best('match')}`],
 ].map(([k, h, t, d]) => `<a class="idea" href="${h}">${gameArt(k)}<b>${t}</b><span>${d}</span></a>`).join('')}</div>`;
-VIEWS.play = kind => kind === 'catch' ? catchView() : kind === 'match' ? matchView() : kind === 'crush' ? crushView() : kind ? notFound()
-  : { title: 'มุมเล่น', back: '#/profile', html: `<header class="page-h split"><div><h1>มุมเล่นระหว่างรอทริป</h1><p>เก็บหัวใจจากเกมไปปลดล็อกฉากในห้องแต่งตัว</p></div><span class="gtools">${sndBtn()}${purse()}</span></header>${playCards()}` };
+/** ห้องแต่งตัวแยกเป็นกล่องใหญ่ ต่อจากเกม */
+const dressBox = () => `<a class="idea dressbox" href="#/dress">${gameArt('dress')}<b>ห้องแต่งตัว</b><span>เสื้อผ้า ทรงผม หมวก กระเป๋า สัตว์เลี้ยง แต่งเสร็จถ่ายรูปเก็บในอัลบั้ม</span></a>`;
+VIEWS.play = kind => kind === 'tap' ? tapView() : kind === 'catch' ? catchView() : kind === 'match' ? matchView() : kind === 'crush' ? crushView() : kind ? notFound()
+  : { title: 'มุมเล่น', back: '#/profile', html: `<header class="page-h split"><div><h1>มุมเล่นระหว่างรอทริป</h1><p>เก็บหัวใจจากเกมไปปลดล็อกฉากในห้องแต่งตัว</p></div><span class="gtools">${sndBtn()}${purse()}</span></header>${playCards()}${dressBox()}` };
 /** จบเกม: เพิ่มหัวใจ จำสถิติ แล้วคืนข้อความสรุป */
 function reward(k, n, score, better) {
   const g = G(), old = g.best[k], rec = !old || better(score, old); g.hearts += n; if (rec) g.best[k] = score; save();

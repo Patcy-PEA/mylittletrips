@@ -4,8 +4,8 @@ const still = () => !!S.user.still || matchMedia('(prefers-reduced-motion: reduc
 
 /** บรรยากาศของฉาก: กลีบซากุระ ใบไม้ หิมะ ดาว หรือหัวใจ */
 const AIR = {
-  petal: 'palace torii field temple wat elephant ruins fuji pagoda gate europe bench citypark windmill sakurabridge sunflowers hydrangea waterfall greenhouse school street cafefront seaside beach longtail viewpoint',
-  leaf: 'autumn woodcabin camp lakedeck', snow: 'snowtown', star: 'dusk rooftop nightcity bluedusk citydinner bangkok umbrella sunset',
+  petal: 'palace torii field temple wat elephant ruins fuji pagoda gate europe bench citypark flowerarch riverpark mountain zoo palmbeach funfair marathon windmill sakurabridge sunflowers hydrangea waterfall greenhouse school street cafefront seaside beach longtail viewpoint',
+  leaf: 'autumn woodcabin camp lakedeck', snow: 'snowtown', star: 'nightterrace concert dusk rooftop nightcity bluedusk citydinner bangkok umbrella sunset',
 };
 const airOf = id => Object.keys(AIR).find(k => AIR[k].split(' ').includes(Pixel.best(id))) || 'love';
 const air = id => {

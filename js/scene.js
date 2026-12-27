@@ -11,7 +11,7 @@ async function sceneBack(g) {
   const im = await loadImg(file || Pixel.scene(made.bg, seated(made.bg) ? chars(t) : [])).catch(() => null);
   g.imageSmoothingEnabled = !!file; if (im) cover(g, im, 0, 0, SN_W, SN_H);
 }
-const sceneBgs = () => `<div class="bgs">${Pixel.PICK().map(([k, s]) => `<button type="button" data-act="snBg" data-k="${k}" aria-pressed="${!SN.made.photo && SN.made.bg === k}"><img src="${Pixel.scene(k, s.seats ? chars(SN.t) : [])}" alt=""><span>${s.th}</span></button>`).join('')}</div>`;
+const sceneBgs = () => `${bgCats('snCat')}<div class="bgs">${bgList().map(([k, s]) => `<button type="button" data-act="snBg" data-k="${k}" aria-pressed="${!SN.made.photo && SN.made.bg === k}"><img src="${Pixel.scene(k, s.seats ? chars(SN.t) : [])}" alt=""><span>${s.th}</span></button>`).join('')}</div>`;
 VIEWS.scene = (id, q) => {
   const t = trip(id), day = q.day === undefined ? '' : +q.day; if (!t || (day !== '' && !t.days[day])) return notFound();
   const [o, k] = sceneAt(t, day), bg = Pixel.best(t.days[day || 0].scene), back = `#/trip/${id}${day === '' ? '' : `/day/${day + 1}`}`;
@@ -31,6 +31,7 @@ VIEWS.scene = (id, q) => {
   } };
 };
 Object.assign(ACT, {
+  snCat(el) { bgCat = +el.dataset.n; $('#sn-b').innerHTML = sceneBgs(); $(`[data-act=snCat][data-n="${bgCat}"]`).focus({ preventScroll: true }); },
   snTab(el) { $$('#sn-t .chip').forEach(c => c.setAttribute('aria-pressed', c === el)); const k = el.dataset.k; $('#sn-b').innerHTML = k === SN_BG ? sceneBgs() : `<div class="tray">${trayBody(k)}</div>`; },
   snBg(el) {
     const m = SN.made, k = el.dataset.k, was = !m.photo && seated(m.bg); m.bg = k; delete m.photo;

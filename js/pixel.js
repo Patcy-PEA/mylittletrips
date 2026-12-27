@@ -46,7 +46,7 @@ const Pixel = (() => {
   };
   // ชุดชุดใหม่จาก outfit.js
   for (const [k, v] of Object.entries(NEW_WEAR)) Object.assign(CLOTH[k] || WEAR[k], v);
-  DRESS.push(...Object.keys(KIND).filter(k => KIND[k] === 'dress' || /^g[bd]/.test(k)));
+  DRESS.push(...Object.keys(KIND).filter(k => KIND[k] === 'dress' || /^(g[bd]|md)/.test(k)));
   // สัตว์เลี้ยงที่แต่งตัวได้: neck = เส้นคอ, w = กว้างของชุด, h = สูงของชุด, face = จุดกลางหน้า
   const PET_DOLL = { n2: { H: 152, neck: 90, cx: 50, w: 98, h: 54, face: [50, 62] }, n35: { H: 123, neck: 74, cx: 50, w: 88, h: 42, face: [48, 44] } }, HOOD = ['n42', 'n53', 'n54'];
   // ตัวตั้งต้นรุ่นแรกมาจากคนละแผ่น หัวกับตัวไม่เท่ากัน จึงแทนด้วยตัวต้นแบบที่แต่งตัวได้
@@ -61,7 +61,7 @@ const Pixel = (() => {
   }
   const persona = c => c.sp === 'i7' ? 'g' : c.sp === 'i2' ? 'b' : Object.keys(LOOKS).find(k => LOOKS[k].includes(c.sp) || THAI[k]?.includes(c.sp));
   const headBox = id => { const k = 'h' + id; if (!cache.has(k)) { const im = IM[id], c = make(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0); const n = Math.round(im.height * .34), d = g.getImageData(0, 0, im.width, n).data; let a = im.width, b = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { const x = (i >> 2) % im.width; a = Math.min(a, x); b = Math.max(b, x); } cache.set(k, [a, b - a]); } return cache.get(k); };
-  const PX = 50, PT = 64; // ที่ว่างด้านข้างและด้านบนสำหรับหมวก
+  const PX = 50, PT = 64, BAND_END = PT + 82, BAND_X = 6, EYE_UP = 6; // ที่ว่างด้านข้างและด้านบนสำหรับหมวก
   /** ย้อมสีผมบนผมเดิม ไล่เฉดตามความสว่างเดิม ไม่แตะใบหน้า แว่น หรือผิว */
   const IRIS = { i7: [[68, 93, 79, 101], [119, 95, 128, 101]], i2: [[60, 95, 72, 104], [108, 95, 120, 104]] };
   IRIS.bald7 = IRIS.i7; IRIS.bald2 = IRIS.i2; // หัวเปล่าใช้ตาเดิม
@@ -80,6 +80,16 @@ const Pixel = (() => {
     for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; if (d[i + 3] > 127 && l > 34 && l < (light ? 250 : 165) && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < (+id.slice(2) > 75 ? 100 : 60)) hit.push(i); }
     if (hit.length) paint(d, hit, rgbOf(col), .35);
     g.putImageData(px, 0, 0); cache.set(key, cv); return cv;
+  }
+  // [ขยายกี่เท่า, กลางตา x, ระดับตา y, เลื่อนลง]
+  const WIG_FIT = { girl: [1.13, PX + 100, 157, 4], boy: [1, PX + 88, 159, 5] }, EDGE = 2;
+  function framed(id, col) {
+    const key = 'f:' + id + col; if (cache.has(key)) return cache.get(key);
+    const im = hairOf(id, col), cv = make(im.width + EDGE * 2, im.height + EDGE * 2), g = cv.getContext('2d');
+    for (let dx = -EDGE; dx <= EDGE; dx++) for (let dy = -EDGE; dy <= EDGE; dy++) if (dx * dx + dy * dy <= EDGE * EDGE + 1) g.drawImage(im, EDGE + dx, EDGE + dy);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1b1114'; g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'source-over'; g.drawImage(im, EDGE, EDGE);
+    cache.set(key, cv); return cv;
   } // กรอบม่านตาของรูปต้นแบบ
   function dyed(sp, col, eye) {
     const im = IM[sp]; if (col === 'none' && eye === 'none') return im;
@@ -144,7 +154,15 @@ const Pixel = (() => {
       if (c.top === 'i9' && c.bot === 'i30' && c.shoe === 'i39' && c.neck === 'none' && !hood) g.drawImage(IM.boyfull, PX, PT);
       const h = make(im.width, im.height), q = h.getContext('2d'); q.drawImage(IM.boyhead, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(im, 0, 0); g.drawImage(h, PX, PT);
     }
-    const hairOn = () => { if (styled) { const [ax, ay] = HAIR_AT[+c.hairs.slice(2) - 1]; g.drawImage(hairOf(c.hairs, c.hairc), PX + (girl ? 98 : 87) - ax, PT + (girl ? -6 : -4) - ay); } }; // ผมอยู่หน้าเสื้อ
+    const hairOn = () => {
+      if (!styled) return;
+      const n = +c.hairs.slice(2), [ax, ay] = HAIR_AT[n - 1], x = PX + (girl ? 98 : 87) - ax, y = PT + (girl ? -6 : -4) - ay;
+      if (n < 76) return g.drawImage(hairOf(c.hairs, c.hairc), x, y); // ผมอยู่หน้าเสื้อ
+      // วิกชุดใหม่: ขยายจากระดับตาให้เท่าโครงผมของหัวต้นแบบ พร้อมเส้นขอบหนาเหมือนกัน
+      const [k, cx, cy, dy] = girl ? WIG_FIT.girl : WIG_FIT.boy, im = framed(c.hairs, c.hairc);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(im, Math.round(cx + (x - cx) * k - EDGE * k), Math.round(cy + (y - cy) * k + dy - EDGE * k), Math.round(im.width * k), Math.round(im.height * k));
+    };
     if (!hood) return hairOn();
     g.save(); g.beginPath(); g.ellipse(PX + (girl ? 98 : 87), PT + 99, 47, 36, 0, 0, 7); g.clip(); // ใส่ฮู้ด: ผมโผล่เฉพาะในช่องหน้า
     styled ? hairOn() : g.drawImage(dyed(c.sp, c.hairc, c.eyec), PX, PT); g.restore();
@@ -202,23 +220,23 @@ const Pixel = (() => {
     const im = IM[id], cv = make(im.width + PX * 2, im.height + PT), g = cv.getContext('2d'), [hx, hw] = headBox(id), cx = PX + hx + hw / 2;
     const put = (s, w, x, y, r = 0) => { const p = IM[s], h = w * p.height / p.width; g.save(); g.translate(x, y); g.rotate(r); g.drawImage(p, -w / 2, -h / 2, w, h); g.restore(); };
     DOLL[id] ? doll(g, c) : g.drawImage(im, PX, PT);
-    const fitOn = k => { const p = IM[k]; g.drawImage(p, PX + (id === 'i7' ? 97 : 87) + GEMFIT[k][0] - Math.round(p.width / 2), PT + GEMFIT[k][1]); };
-    if (KIND[c.eye] === 'fit') fitOn(c.eye);
-    else if (DOLL[id] && KIND[c.eye] === 'frame') g.drawImage(IM[c.eye], PX + (id === 'i7' ? 50 : 41), PT + (id === 'i7' ? 83 : 82)); // กรอบเดิมของผู้ชาย วางตรงตาพอดีทีละพิกเซล
-    else if (c.eye !== 'none') put(c.eye, hw * .72, cx + hw * .06, PT + hw * .62);
+    const fitOn = (k, dx = 0) => { const p = IM[k]; g.drawImage(p, PX + dx + (id === 'i7' ? 97 : 87) + GEMFIT[k][0] - Math.round(p.width / 2), PT + GEMFIT[k][1]); };
+    if (KIND[c.eye] === 'fit') { const p = IM[c.eye], w = p.width * .9, h = p.height * .9, x = PX + (id === 'i7' ? 97 : 87) + GEMFIT[c.eye][0]; g.drawImage(p, x - w / 2, PT + GEMFIT[c.eye][1] + p.height * .05 - EYE_UP, w, h); }
+    else if (DOLL[id] && KIND[c.eye] === 'frame') g.drawImage(IM[c.eye], PX + (id === 'i7' ? 50 : 41), PT + (id === 'i7' ? 83 : 82) - EYE_UP); // กรอบเดิมของผู้ชาย วางตรงตาพอดีทีละพิกเซล
+    else if (c.eye !== 'none') put(c.eye, hw * .64, cx + hw * .06, PT + hw * .62 - EYE_UP);
     const kind = KIND[c.hat];
-    if (kind === 'fit') fitOn(c.hat);
+    if (kind === 'fit') fitOn(c.hat, ['ga10', 'ga11'].includes(c.hat) ? BAND_X : 0);
     else if (kind === 'hood') { if (DOLL[id]) { const [x, y, rx] = HOLE[c.hat], p = IM[c.hat], s = 46 / rx; g.drawImage(p, PX + (id === 'i7' ? 98 : 87) - x * s, PT + 99 - y * s, p.width * s, p.height * s); } }
-    else if (kind === 'ears') put(c.hat, hw * .5, cx, PT - hw * .01);
-    else if (kind === 'cap') put(c.hat, hw * .82, cx + hw * .02, PT + 70 - hw * .82 * IM[c.hat].height / IM[c.hat].width / 2, .06);
+    else if (kind === 'ears') { const w = hw * .62; put(c.hat, w, cx + BAND_X, BAND_END - w * IM[c.hat].height / IM[c.hat].width / 2); } // หูที่มาเป็นวงคาด
+    else if (kind === 'cap') put(c.hat, hw * .74, cx + hw * .02 + BAND_X, PT + 72 - hw * .74 * IM[c.hat].height / IM[c.hat].width / 2, .06);
     else if (kind === 'clip') put(c.hat, hw * .22, cx + hw * .3, PT + hw * .2, .2);
     else if (c.hat !== 'none' && !HATTED.includes(id)) {
       const bow = ['g27', 'g28', 'g29', 'i62', 'i75', 'k31', 'k49', 'k50', 'l39', 'l41', 'l42', 'l84', 'l43', 'l90', 's66', 't62', 't72', 'r33', 'r58', 'r32', 'q40', 'q41', 'q42', 'q43', 'q44', 'q57', 'q59'].includes(c.hat) || kind === 'bow', band = kind === 'band' || ['g5', 'g7', 'g35', 'i61', 'l45', 'l46', 'l74', 'l85', 'l48', 'q73', 'q74', 'q75', 's64', 't61'].includes(c.hat);
       bow ? put(c.hat, hw * (['t72', 'r32', 'q42', 'q43', 'q44'].includes(c.hat) ? .24 : .46), cx + hw * .3, PT + hw * .16, .2) : (() => {
-        const tiny = ['g35', 'l48'].includes(c.hat), w = hw * (tiny ? .56 : band ? .86 : 1.08), h = w * IM[c.hat].height / IM[c.hat].width;
-        let y = PT + hw * (tiny ? -.05 : ['l45', 'l46', 'l74', 'l85'].includes(c.hat) ? .14 : band ? .02 : c.hat === 'g4' ? .2 : .14);
+        const tiny = ['g35', 'l48', 'mh12'].includes(c.hat), w = hw * (tiny ? .56 : band ? .92 : .9), h = w * IM[c.hat].height / IM[c.hat].width;
+        let y = band && !tiny ? BAND_END - h / 2 : PT + hw * (tiny ? .09 : c.hat === 'g4' ? .2 : .14); // ที่คาดผม: ปลายสองข้างลงมาถึงแนวหน้าผากกับหู
         if (!band && DOLL[id]) y = Math.min(y, PT + 70 - h / 2); // ขอบหมวกต้องอยู่เหนือตาเสมอ
-        put(c.hat, w, cx + (band ? 0 : hw * .02), y, band || c.hat === 'g4' ? 0 : .08);
+        put(c.hat, w, cx + (band ? BAND_X : hw * .02 + BAND_X), y, band || c.hat === 'g4' ? 0 : .08);
       })();
     }
     if (c.hold !== 'none') {
@@ -355,7 +373,7 @@ const Pixel = (() => {
   for (const [k, pic, th] of [['fuji', 'j38', 'ภูเขากับซากุระ'], ['pagoda', 'j39', 'เจดีย์ห้าชั้น'], ['gate', 'j40', 'โทริอิกลางน้ำ'], ['tower', 'j41', 'หอคอยในเมือง'], ['palm', 'j42', 'หาดต้นปาล์ม'], ['europe', 'j43', 'เมืองเก่ายุโรป'], ['bridge', 'j44', 'สะพานกลางคืน'], ['cabin', 'j45', 'กระท่อมหิมะ'], ['sunflower', 'j48', 'ทุ่งทานตะวัน'], ['tulip', 'j49', 'สวนทิวลิป'], ['lavender', 'j50', 'ทุ่งลาเวนเดอร์'], ['maple', 'j52', 'ใบไม้แดง'], ['pine', 'j53', 'ป่าสนหิมะ'], ['desert', 'j54', 'ทะเลทราย']]) SCENES[k] = { th, pic };
 
   // คาเฟ่ ห้าง บ้าน และวิวเมือง
-  for (const [k, th] of [['cafefront', 'หน้าร้านคาเฟ่'], ['cafebar', 'เคาน์เตอร์กาแฟ'], ['tea', 'ร้านชาสีชมพู'], ['reading', 'มุมอ่านหนังสือ'], ['sunset', 'ระเบียงริมน้ำ'], ['dusk', 'ดาดฟ้าวิวเมือง'], ['rooftop', 'ระเบียงคืนดาว'], ['bench', 'ม้านั่งใต้ซากุระ'], ['mall', 'ห้างใหญ่'], ['arcade', 'ทางเดินช้อปปิ้ง'], ['living', 'ห้องนั่งเล่น'], ['bedroom', 'ห้องนอน'], ['loft', 'ห้องวิวเมือง'], ['myroom', 'ห้องนอนสีม่วง'], ['megamall', 'ห้างบันไดเลื่อน'], ['seaside', 'ร่มริมหาด'], ['purplecafe', 'คาเฟ่ไม้อุ่น'], ['citypark', 'สวนกลางเมือง'], ['school', 'โรงเรียน'], ['street', 'ถนนในเมือง'], ['nightcity', 'เมืองยามค่ำ'], ['airport', 'สนามบิน'], ['snowtown', 'เมืองหิมะ'], ['bluecafe', 'คาเฟ่สีฟ้า'], ['bluedusk', 'หอคอยยามเย็น'], ['camp', 'แคมป์ริมทะเลสาบ'], ['woodcabin', 'บ้านไม้ในป่า'], ['beach', 'หาดฟ้าใส'], ['windmill', 'ทุ่งกังหันลม'], ['sakurabridge', 'สะพานแดงซากุระ'], ['sunflowers', 'รั้วทานตะวัน'], ['viewpoint', 'จุดชมทะเลหมอก'], ['autumn', 'สวนใบไม้ร่วง'], ['citydinner', 'ดินเนอร์ดาดฟ้า'], ['lakedeck', 'ระเบียงริมทะเลสาบ'], ['greenhouse', 'เรือนกระจกดอกไม้'], ['umbrella', 'โต๊ะร่มยามเย็น'], ['waterfall', 'น้ำตก'], ['hydrangea', 'สวนไฮเดรนเยีย']]) SCENES[k] = { th, pic: 'o_' + k, room: true };
+  for (const [k, th] of [['sushibar', 'ร้านซูชิ'], ['pastelcafe', 'คาเฟ่พาสเทล'], ['bakery', 'ร้านเบเกอรี่'], ['coffeebar', 'บาร์กาแฟ'], ['flowerarch', 'ซุ้มดอกไม้'], ['marathon', 'เส้นชัยมาราธอน'], ['mountain', 'ชมวิวภูเขา'], ['zoo', 'สวนสัตว์'], ['concert', 'คอนเสิร์ต'], ['mala', 'หม้อไฟหม่าล่า'], ['shabu', 'ชาบู'], ['yakiniku', 'ปิ้งย่าง'], ['riverpark', 'สวนริมแม่น้ำ'], ['palmbeach', 'ชายหาดต้นมะพร้าว'], ['nightterrace', 'ระเบียงวิวกลางคืน'], ['funfair', 'สวนสนุก'], ['cafefront', 'หน้าร้านคาเฟ่'], ['cafebar', 'เคาน์เตอร์กาแฟ'], ['tea', 'ร้านชาสีชมพู'], ['reading', 'มุมอ่านหนังสือ'], ['sunset', 'ระเบียงริมน้ำ'], ['dusk', 'ดาดฟ้าวิวเมือง'], ['rooftop', 'ระเบียงคืนดาว'], ['bench', 'ม้านั่งใต้ซากุระ'], ['mall', 'ห้างใหญ่'], ['arcade', 'ทางเดินช้อปปิ้ง'], ['living', 'ห้องนั่งเล่น'], ['bedroom', 'ห้องนอน'], ['loft', 'ห้องวิวเมือง'], ['myroom', 'ห้องนอนสีม่วง'], ['megamall', 'ห้างบันไดเลื่อน'], ['seaside', 'ร่มริมหาด'], ['purplecafe', 'คาเฟ่ไม้อุ่น'], ['citypark', 'สวนกลางเมือง'], ['school', 'โรงเรียน'], ['street', 'ถนนในเมือง'], ['nightcity', 'เมืองยามค่ำ'], ['airport', 'สนามบิน'], ['snowtown', 'เมืองหิมะ'], ['bluecafe', 'คาเฟ่สีฟ้า'], ['bluedusk', 'หอคอยยามเย็น'], ['camp', 'แคมป์ริมทะเลสาบ'], ['woodcabin', 'บ้านไม้ในป่า'], ['beach', 'หาดฟ้าใส'], ['windmill', 'ทุ่งกังหันลม'], ['sakurabridge', 'สะพานแดงซากุระ'], ['sunflowers', 'รั้วทานตะวัน'], ['viewpoint', 'จุดชมทะเลหมอก'], ['autumn', 'สวนใบไม้ร่วง'], ['citydinner', 'ดินเนอร์ดาดฟ้า'], ['lakedeck', 'ระเบียงริมทะเลสาบ'], ['greenhouse', 'เรือนกระจกดอกไม้'], ['umbrella', 'โต๊ะร่มยามเย็น'], ['waterfall', 'น้ำตก'], ['hydrangea', 'สวนไฮเดรนเยีย']]) SCENES[k] = { th, pic: 'o_' + k, room: true };
 
   // ฉากรุ่นแรกที่โล่งหรือภาพแตก ใช้ฉากใหม่ที่เข้ากันแทน ทริปเก่าที่บันทึกชื่อเดิมไว้ยังเปิดได้
   const BETTER = { cafe: 'cafefront', city: 'dusk', sea: 'seaside', field: 'windmill', torii: 'sakurabridge', night: 'citydinner', market: 'street', home: 'living', tower: 'bluedusk', palm: 'beach', bridge: 'nightcity', cabin: 'snowtown', pine: 'snowtown', sunflower: 'sunflowers', tulip: 'windmill', lavender: 'hydrangea', maple: 'autumn', desert: 'viewpoint' };
@@ -408,6 +426,31 @@ const Pixel = (() => {
   const PIN = { cup: 'c31', bread: 'h26', bowl: 'h35', egg: 'h29', pot: 'h33', bean: 'a_', star: 'g66', camera: 'g47', gate: 'a28', heart: 'g12', ribbon: 'g27' };
   PIN.bean = 'h5';
   const icon = id => propUrl(PIN[id] || 'g34', 36); // ไอคอนทุกตัวกรอบเท่ากัน เส้นขอบเท่ากัน
-  const ready = () => Promise.all(Object.entries(SPR).map(([k, u]) => { const i = IM[k] = new Image(); return new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error(k)); i.src = u; }); })); // ไม่ใช้ decode(): ถอดรหัสทุกรูปตอนเปิดทำให้หน้าแรกค้าง
+  /** หัวเปล่าผู้ชายมีปากซ้อนเป็นรอยเปื้อนใต้ปากจริง (แถว 120-122) ถมด้วยสีผิวให้เหมือนหัวต้นแบบ i2 */
+  function unsmudge() {
+    const im = IM.bald2, cv = make(im.width, im.height), g = cv.getContext('2d');
+    g.drawImage(im, 0, 0); g.fillStyle = '#FFEADB'; g.fillRect(81, 120, 19, 3); IM.bald2 = cv;
+  }
+  /** ชุดเต็มตัวและเสื้อที่ตัดมาจากแผ่น: อวบและเตี้ยลงนิด แล้วลดเป็นพิกเซลบล็อก 2x2 ขอบคมสีเข้ม
+      รูปในตู้วางบนกรอบจัตุรัส ของชิ้นเล็กอย่างเกาะอกจะไม่ถูกขยายจนเส้นดูหนา */
+  function chunky() {
+    for (const k in GEMFIT) {
+      if (!(k in CLOTH.top)) continue;
+      const im = IM[k], w = Math.round(im.width * 1.19 / 2), h = Math.round(im.height * 1.0 / 2), small = make(w + 2, h + 2), g = small.getContext('2d');
+      g.imageSmoothingQuality = 'high'; g.drawImage(im, 1, 1, w, h);
+      const px = g.getImageData(0, 0, w + 2, h + 2), d = px.data, W = w + 2;
+      const on = Uint8Array.from({ length: W * (h + 2) }, (_, n) => d[n * 4 + 3] > 110 ? 1 : 0);
+      for (let n = 0; n < on.length; n++) {
+        d[n * 4 + 3] = on[n] ? 255 : 0;
+        if (on[n] && !(on[n - 1] && on[n + 1] && on[n - W] && on[n + W])) d.set([52, 34, 42], n * 4); // เส้นขอบหนึ่งพิกเซลบล็อก
+      }
+      g.putImageData(px, 0, 0);
+      const cv = make(W * 2, (h + 2) * 2), c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(small, 0, 0, cv.width, cv.height);
+      const side = Math.max(106, cv.width, cv.height), box = make(side, side);
+      box.getContext('2d').drawImage(cv, (side - cv.width) >> 1, (side - cv.height) >> 1);
+      IM[k] = cv; SPR[k] = box.toDataURL();
+    }
+  }
+  const ready = () => Promise.all(Object.entries(SPR).map(([k, u]) => { const i = IM[k] = new Image(); return new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error(k)); i.src = u; }); })).then(unsmudge).then(chunky); // ไม่ใช้ decode(): ถอดรหัสทุกรูปตอนเปิดทำให้หน้าแรกค้าง
   return { best, PICK, walkUrl, LOOKS, THAI, WEAR, CLOTH, TINT, DOLL, DRESS, OUTFIT, PET_DOLL, petUrl, propUrl, hatted: c => HATTED.includes(c.sp), isDoll: c => !!DOLL[c?.sp], persona, SCENES, IM, clean, char, charUrl, faceUrl, scene, icon, ready };
 })();

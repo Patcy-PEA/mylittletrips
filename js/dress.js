@@ -7,7 +7,7 @@ const purse = () => `<span class="purse" aria-label="หัวใจ ${G().heart
 /** ชิ้นที่ลายซ้ำหรือภาพไม่สวย ไม่ขึ้นให้เลือกแล้ว แต่คนที่ใส่อยู่ยังใส่ต่อได้ */
 const WORN_OUT = new Set('s29 t28b l6b i21 l5a l5b l3 l32a l33a l33b l33c l6a s16 s18 s19 r16 r17 r36 r15 r37 r38 s24 i26 l36 l8 l22 l23 l13 i32 s30 s32 i36 i37 t41 t42 s39 t40 l51 l56 i29 s34 i35 t44 t48 t50 t51 t52 t54 s40 s41 s45 s46 s47 s51 s53 i42 i44 i48 t55 s57 s58 t57 t59 t61 s64 g7 t62 t72 s59 l12 s63 q108 q111 r33 r58 r32 q40 q41 i62 l39 l41 l42 l84 q42 q43 q44 q57 q74 q73 q75 l10 l48 l43 k50 l90 g3 g2 s67 q38 l19 s68 t64 l18 g8 q71 l92 i64 q87 q88 q89 q101 q102 t66 l61 i68 t68 s71 t69 a0 a1 a2 wd200 hr57 hr88 wd75 wd76 wd77 wd78 wd79 wd80 wd81 wd82 wd60 wd61 wd62 g4 l11 wd139 wd213 wd214 wd216 s69 q56 wd88 i66 wd89 wd90 t73 t76 s86 s87 r92 k55 k29 l30 l79 q105 i97 wd102 wd103 wd104 wd105 wd173 wd246 wd250 hr1 hr2 hr3 hr4 hr5 hr6 hr7 hr8 hr9 hr10 hr11 hr12 hr13 hr14 hr15 hr16 hr17 hr18 hr19 hr20 hr21 hr22 hr23 hr24 hr31 hr36 hr37'.split(' '));
 const DTAB = { top: 'เสื้อ', hairs: 'ทรงผม', hairc: 'สีผม', eyec: 'สีตา', dress: 'เซ็ต/เดรส', thai: 'ชุดไทย', bot: 'ท่อนล่าง', shoe: 'รองเท้า', hat: 'หมวกกับโบว์', eye: 'แว่น', neck: 'คอ', hold: 'ของในมือ', pet: 'สัตว์เลี้ยง', petw: 'ชุดน้อง', peta: 'ของแต่งน้อง', sp: 'เพศ', look: 'ชุดสำเร็จ' };
-const DGRP = [['เพศ', 'e25', ['sp']], ['เสื้อผ้า', 'i16', ['top', 'bot', 'dress', 'thai', 'shoe', 'look']], ['ผมกับตา', 'i7', ['hairs', 'hairc', 'eyec']], ['ของแต่ง', 'g27', ['hat', 'eye', 'neck', 'hold']], ['สัตว์เลี้ยง', 'm4', ['pet', 'petw', 'peta']]];
+const DGRP = [['เพศ', 'e25', ['sp']], ['ผมกับตา', 'i7', ['hairs', 'hairc', 'eyec']], ['เสื้อผ้า', 'i16', ['top', 'bot', 'dress', 'thai', 'shoe', 'look']], ['ของแต่ง', 'g27', ['hat', 'eye', 'neck', 'hold']], ['สัตว์เลี้ยง', 'm4', ['pet', 'petw', 'peta']]];
 /** เปลี่ยนเป็นตัวที่ใส่เสื้อผ้าแยกชิ้นได้ */
 /** ชุดสุ่มจากของทุกหมวด */
 const randomLook = cfg => {
@@ -130,7 +130,7 @@ VIEWS.dress = (_, q) => {
     <div class="studio room"><div class="room-l"><div class="who-n" id="rm-n"></div><div class="stagebox"><span class="live" id="rm-l"><img class="scene" id="rm-s" alt="ตัวละครในชุดที่เลือก"></span></div>
     <div class="acts">${btn('สุ่มชุด', 'rmRandom', { icon: 'reset', kind: 'soft' })}${btn('ล้าง', 'rmClear', { icon: 'x', kind: 'ghost' })}${btn('ถ่ายรูป', 'rmShot', { icon: 'camera', kind: 'ghost' })}${crewAll().length > 1 ? `<label class="chip"><input class="vh" type="checkbox" id="rm-all" ${room.all ? 'checked' : ''}>${ic('users', 18)}เลือกคน</label>` : ''}</div></div>
     <div class="chips mates" id="rm-p" role="group" aria-label="ใครอยู่ในรูป"></div>
-    <div class="tools"><div id="rm-d"></div><h3>ฉาก</h3><div class="bgs" id="rm-b"></div></div></div>
+    <div class="tools"><div id="rm-d"></div><h3>ฉาก</h3>${bgCats('rmCat')}<div class="bgs" id="rm-b"></div></div></div>
     <div class="savebar" id="rm-v" aria-live="polite"></div>`,
     mount() { roomDress(); roomBgs(); const all = $('#rm-all'); if (all) all.onchange = e => { room.all = e.target.checked; roomBar(); roomDraw(); }; } };
 };
@@ -173,9 +173,23 @@ addEventListener('hashchange', e => {
   if (!S || !/#\/dress/.test(e.oldURL) || /#\/dress/.test(e.newURL)) return;
   const l = crewAll().filter(unsaved); if (l.length) toast(`ของ ${l.map(m => m.name).join(', ')} ยังไม่ได้บันทึก`, 'ok', () => { l.forEach(saveLook); render(true); toast('บันทึกแล้ว'); }, 'บันทึก');
 });
-const roomBgs = () => { $('#rm-b').innerHTML = Pixel.PICK().filter(([, s]) => !s.seats).sort(([a], [b]) => isOpenScene(b) - isOpenScene(a)).map(([k, s]) => { const o = isOpenScene(k); return `<button type="button" data-act="rmBg" data-k="${k}" aria-pressed="${bgOf(roomMe()) === k}" class="${o ? '' : 'locked'}"><img src="${Pixel.scene(k)}" alt=""><span>${s.th}</span>${o ? '' : `<em><img src="${SPR.g12}" alt="ใช้หัวใจ">${COST}</em>`}</button>`; }).join(''); };
+/** ฉากแยกตามประเภท ใช้ร่วมกับหน้าแต่งฉากของทริป */
+const BG_CATS = [
+  ['คาเฟ่', 'pastelcafe coffeebar bakery cafefront cafebar tea reading bluecafe purplecafe'],
+  ['ร้านอาหาร', 'sushibar mala shabu yakiniku nightterrace citydinner umbrella'],
+  ['เที่ยวเล่น', 'funfair zoo concert marathon flight train'],
+  ['ธรรมชาติ', 'palmbeach riverpark mountain flowerarch bench seaside beach camp woodcabin windmill sunflowers viewpoint autumn lakedeck greenhouse waterfall hydrangea citypark sakurabridge'],
+  ['เมือง', 'sunset dusk rooftop street nightcity bluedusk snowtown mall arcade megamall school airport'],
+  ['แลนด์มาร์ก', 'palace temple fuji pagoda gate europe wat bangkok longtail elephant ruins'],
+  ['ในบ้าน', 'living bedroom loft myroom'],
+].map(([l, ks]) => [l, ks.split(' ')]);
+let bgCat = 0; // 0 = ทั้งหมด
+const bgList = () => Pixel.PICK().filter(([k]) => !bgCat || BG_CATS[bgCat - 1][1].includes(k));
+const bgCats = act => `<div class="chips bgcats" role="group" aria-label="ประเภทฉาก">${['ทั้งหมด', ...BG_CATS.map(c => c[0])].map((l, i) => chip(l, i === bgCat, act, { n: i })).join('')}</div>`;
+const roomBgs = () => { $('#rm-b').innerHTML = bgList().filter(([, s]) => !s.seats).sort(([a], [b]) => isOpenScene(b) - isOpenScene(a)).map(([k, s]) => { const o = isOpenScene(k); return `<button type="button" data-act="rmBg" data-k="${k}" aria-pressed="${bgOf(roomMe()) === k}" class="${o ? '' : 'locked'}"><img src="${Pixel.scene(k)}" alt=""><span>${s.th}</span>${o ? '' : `<em><img src="${SPR.g12}" alt="ใช้หัวใจ">${COST}</em>`}</button>`; }).join(''); };
 Object.assign(ACT, {
   rmWho(el) { room.who = el.dataset.k; roomDress(); roomBgs(); $('#rm-w [aria-pressed=true]').focus({ preventScroll: true }); },
+  rmCat(el) { bgCat = +el.dataset.n; $$('[data-act=rmCat]').forEach(b => b.setAttribute('aria-pressed', b === el)); roomBgs(); $('#rm-b').scrollTop = 0; },
   rmRandom() { wear(randomLook(lookOf(roomMe()))); roomDress(); },
   rmClear() { wear(bare(lookOf(roomMe()))); roomDress(); toast('ล้างชุดกับของแต่งแล้ว กดยกเลิกได้ถ้าไม่เอา'); },
   rmAdd() { mateSheet(); },
@@ -203,11 +217,22 @@ Object.assign(ACT, {
     if (k === bgOf({ ...m, key: '' })) delete S.bgTry[m.key]; else S.bgTry[m.key] = k;
     save(); roomBar(); roomBgs(); roomDraw(); $(`#rm-b [data-k="${k}"]`)?.focus({ preventScroll: true });
   },
-  async rmShot() {
-    const im = await loadImg($('#rm-s').src), c = newCanvas(640, 520), g = c.getContext('2d'), who = roomIn(), cap = who.length === 1 ? `ลุควันนี้ของ${who[0].name}` : who.length === crewAll().length ? 'ลุคของแก๊งเรา' : `ลุคของ ${who.map(m => m.name).join(' · ')}`;
-    await fontsReady(cap); g.fillStyle = '#F4C8D2'; g.fillRect(0, 0, 640, 520); pxBox(g, 32, 32, 576, 382, '#FFFCF8'); cover(g, im, 32, 32, 576, 382);
-    g.fillStyle = INK; g.textAlign = 'center'; g.font = `600 34px ${HAND}`; g.fillText(cap, 320, 476, 560);
-    if (!await savePola(c, { cap, date: today(), place: '' })) return;
-    toast('ถ่ายแล้ว เก็บไว้ในโพลารอยด์');
+  rmShot() { // ถามชื่อก่อน จะใส่หรือเว้นว่างก็ได้
+    sheet('เก็บรูปลุคนี้', `<form class="form pview" data-submit="rmSave"><img src="${$('#rm-s').src}" alt="ตัวอย่างรูป"><label class="fld"><span>ชื่อรูป (ไม่ใส่ก็ได้)</span><input name="cap" maxlength="60" placeholder="เช่น ลุคไปคาเฟ่"></label>${btn('เก็บเข้าอัลบั้ม', '', { type: 'submit', icon: 'check' })}</form>`);
   },
 });
+
+/** รูปจากห้องแต่งตัวเก็บรวมในอัลบั้ม "แต่งตัว" ที่สร้างให้เอง */
+SUBMIT.rmSave = async f => {
+  const b = $('.btn', f); if (b.disabled) return; b.disabled = true;
+  try {
+    const cap = formData(f).cap.trim(), im = await loadImg($('#rm-s').src), c = newCanvas(640, cap ? 520 : 446), g = c.getContext('2d');
+    g.fillStyle = '#F4C8D2'; g.fillRect(0, 0, c.width, c.height); pxBox(g, 32, 32, 576, 382, '#FFFCF8'); cover(g, im, 32, 32, 576, 382);
+    if (cap) { await fontsReady(cap); g.fillStyle = INK; g.textAlign = 'center'; g.font = `600 34px ${HAND}`; g.fillText(cap, 320, 476, 560); }
+    const id = uid(); await Pics.put(id, await new Promise(r => c.toBlob(r, 'image/jpeg', .9)));
+    let a = album('looks'); const made = !a; if (made) albums().push(a = { id: 'looks', name: 'แต่งตัว', trip: '', pics: [] });
+    a.pics.push({ id, cap, at: Date.now() });
+    if (!save()) { a.pics.pop(); if (made) albums().pop(); return; }
+    closeSheet(); toast('เก็บเข้าอัลบั้ม "' + a.name + '" แล้ว');
+  } catch { toast('เก็บรูปไม่ได้ ลองอีกครั้ง', 'bad'); } finally { b.disabled = false; }
+};

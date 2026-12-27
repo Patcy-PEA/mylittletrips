@@ -23,7 +23,8 @@ VIEWS.home = () => {
   ${section('โพลารอยด์ล่าสุด', S.polas.length ? `<div class="rail polas">${S.polas.slice(0, 6).map((p, i) => `<a class="pola" href="#/memories?tab=polas" style="--r:${[-3, 2, -1.5, 3, -2, 1.5][i]}deg">${polaImg(p, ' loading="lazy"')}<b>${esc(p.cap || (p.date ? fmt(p.date) : ''))}</b></a>`).join('')}${S.polas.length > 6 ? `<a class="pmore" href="#/memories?tab=polas">+${S.polas.length - 6}<span>ดูทั้งหมด</span></a>` : ''}</div>` : `<div class="paper-card near-c"><p>ยังไม่มีโพลารอยด์ ทำใบแรกแล้วจะมาโชว์ตรงนี้</p>${link('ทำโพลารอยด์', '#/polaroid', { icon: 'plus', kind: 'soft' })}</div>`, ['ดูทั้งหมด', '#/memories?tab=polas'])}
   ${section('คาเฟ่ใกล้ฉัน', `<div id="near">${nearBox()}</div>`, ['คาเฟ่ทั้งหมด', '#/explore?type=cafe'])}
   ${section('ที่ที่ฉันติดหัวใจไว้', S.favs.some(id => PLACE[id]) ? `<div class="rail minis hearts">${S.favs.filter(id => PLACE[id]).reverse().map(id => placeMini(PLACE[id])).join('')}</div>` : `<div class="paper-card near-c"><p>กดหัวใจที่ร้านไหน ร้านนั้นจะมาอยู่ตรงนี้</p>${link('ไปหาร้าน', '#/explore', { icon: 'heart', kind: 'soft' })}</div>`)}
-  ${section('ระหว่างรอทริป', playCards(), ['มุมเล่น', '#/play'])}` };
+  ${section('ระหว่างรอทริป', playCards(), ['มุมเล่น', '#/play'])}
+  ${dressBox()}` };
 };
 
 // ---------- Explore ----------

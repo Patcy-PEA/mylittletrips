@@ -464,3 +464,13 @@ details.paper-card > summary::after { content: ""; width: 9px; height: 9px; flex
 /* มือถือ: แตะรัวๆ ในเกมหรือปุ่ม ต้องไม่ซูมหน้าจอ (ยังบีบสองนิ้วซูมได้) */
 html { touch-action: manipulation; }
 .mc .bk { left: 33%; top: 33%; width: 34%; height: 34%; }
+
+.mates:empty { display: none; }
+
+/* ห้องแต่งตัว: กล่องใหญ่ต่อจากเกม */
+.dressbox { display: flex; flex-direction: column; margin: 24px 3px 34px; } .dressbox .gart { aspect-ratio: 16/9; height: auto; max-height: 340px; width: 100%; background-position: center bottom; } .dressbox b { font-size: 1.35rem; }
+/* เกมกดตามจังหวะ */
+.idea .gart .cv-lanes { position: absolute; inset: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 10px; } .cv-lanes i { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 12px; background: var(--t); } .cv-lanes img { position: static; width: 56%; } .cv-lanes i:nth-child(1) img { margin-bottom: 34%; } .cv-lanes i:nth-child(3) img { margin-bottom: 68%; }
+.stages { display: grid; gap: 14px; margin: 14px 3px 0; } .stg { display: grid; gap: 2px; text-align: left; min-height: 56px; padding: 8px 14px; border: 0; font: inherit; color: var(--ink); background: var(--white); box-shadow: var(--edge), var(--press); cursor: pointer; } .stg[aria-pressed=true] { background: var(--butter); } .stg[aria-disabled=true] { opacity: .55; } .stg small { color: var(--soft); }
+#t-c-v { touch-action: none; user-select: none; -webkit-user-select: none; }
+.bgcats { padding: 5px 4px 10px; }
