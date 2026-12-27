@@ -446,7 +446,7 @@ details.paper-card > summary::after { content: ""; width: 9px; height: 9px; flex
 
 /* โพลารอยด์: ใบเล็กในหน้าแรก, ตารางแยกเดือนในความทรงจำ */
 .rail.polas { gap: 14px; align-items: flex-start; }
-.rail.polas .pola { width: 112px; background: none; box-shadow: none; padding: 0; margin: 8px 0 4px; }
+.rail.polas .pola { transform: none; width: 112px; background: none; box-shadow: none; padding: 0; margin: 8px 0 4px; }
 .rail.polas .pola img { display: block; width: 100%; height: 148px; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(90,68,60,.22)); }
 .rail.polas .pola b { font-size: var(--f-xs); margin-top: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pmore { width: 92px; height: 148px; margin-top: 8px; display: grid; place-content: center; text-align: center; background: var(--white); box-shadow: var(--edge); font: 600 var(--f-l) Mali, cursive; }
