@@ -86,7 +86,7 @@ const fileIds = () => [...S.polas.flatMap(p => [!p.url && p.id, p.ed && `st-${p.
 const polaImg = (p, extra = '') => `<img ${p.url ? `src="${esc(p.url)}"` : `data-pic="${p.id}"`} alt="${esc(p.cap || 'โพลารอยด์')}"${extra}>`;
 async function savePola(c, meta, state, old) {
   const p = { id: uid(), ...meta, ...(state && { ed: true }) };
-  await Pics.put(p.id, await new Promise(r => c.toBlob(r, 'image/jpeg', .88)));
+  await Pics.put(p.id, await new Promise(r => c.toBlob(r, 'image/webp', .9)));
   if (state) await Pics.put(`st-${p.id}`, new Blob([JSON.stringify(state)], { type: 'application/json' }));
   const i = old ? S.polas.findIndex(x => x.id === old) : -1, was = S.polas[i];
   if (i < 0) S.polas.unshift(p); else S.polas[i] = p;

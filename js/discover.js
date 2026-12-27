@@ -14,7 +14,7 @@ VIEWS.home = () => {
     : empty('suitcase', 'ยังไม่มีทริปถัดไป', 'เลือกเมืองกับวันที่ แล้วเราจะร่างแผนวันแรกให้', link('สร้างทริป', '#/plan', { icon: 'plus' }));
   return { title: 'Home', html: `
   ${installCard()}
-  <section class="hero"><div class="hero-l"><p class="hi"><img class="pix" src="${Pixel.faceUrl(S.user.char)}" width="52" height="52" alt="">${hi} ${esc(S.user.name)}</p>
+  <section class="hero"><div class="hero-l"><p class="hi"><img class="pix" src="${Pixel.faceUrl(S.user.char)}" width="52" height="52" alt=""><span>${hi} ${esc(S.user.name)}<small id="now">${nowText()}</small></span></p>
     <h1>วันหยุดนี้ อยากตื่นที่เมืองไหน</h1></div>
     <div class="hero-r">${hero}</div></section>
   ${t ? walkway(t) : ''}
@@ -181,3 +181,7 @@ ACT.viewer = el => {
   draw(); if (!d.open) d.showModal();
 };
 const notFound = () => ({ title: 'ไม่เจอหน้านี้', html: empty('cloud', 'ไม่เจอหน้านี้', 'ลิงก์อาจเก่าไป หรือรายการนี้ถูกลบแล้ว', link('กลับหน้าแรก', '#/home')) });
+
+// วันเวลาใต้คำทักทาย อัปเดตเองระหว่างเปิดหน้าค้างไว้
+function nowText() { const d = new Date(); return `${d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} เวลา ${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`; }
+setInterval(() => { const el = document.getElementById('now'); if (el) el.textContent = nowText(); }, 15000);

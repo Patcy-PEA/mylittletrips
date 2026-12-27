@@ -225,10 +225,21 @@ const faceRows = first => [...first, ...Object.entries(FACES).map(([k, [l, f]]) 
 let PO, poTab = 'photo', poDraft = null, poWas = ''; // PO.id = กำลังแก้ใบที่บันทึกแล้ว, poDraft = ใบใหม่ที่ทำค้างไว้
 const newPola = () => ({ layout: 'v', pat: '#FFFFFF', win: 'rect', filter: 'flash', ph: [101, 54, 12, 28].map(n => ({ src: photoUrl(n, 900), z: 1, x: 0, y: 0 })), act: 0, cap: '', face: 'pen', ink: '', date: today(), place: '', stamp: 'none', objs: [] });
 const poShape = () => { const L = LAYOUTS[PO.layout]; return { w: L.w + PM * 2, h: L.h + PM * 2, cells: L.cells.map(([x, y, w, h]) => [x + PM, y + PM, w, h]) }; };
+let poBare = false; // ตอนส่งออก/บันทึก: ไม่มีเงา ไม่มีพื้นหลัง
+/** รูปโพลารอยด์ล้วน ๆ ตัดที่ว่างใสรอบ ๆ ออก (สติกเกอร์ที่ล้นขอบยังอยู่ครบ) */
+async function poCut(w) {
+  poBare = true;
+  try {
+    const c = await stage.snap(w), { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    let l = c.width, t = c.height, r = 0, b = 0;
+    for (let y = 0, i = 3; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) if (data[i] > 8) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = y; }
+    const out = newCanvas(r - l + 1, b - t + 1); out.getContext('2d').drawImage(c, -l, -t); return out;
+  } finally { poBare = false; await stage.draw(); }
+}
 async function poBack(g, w, h) {
   const { cells } = poShape(), L = LAYOUTS[PO.layout], sheetC = await sheetOf(PO.layout, PO.pat, 1, PO.win), lip = L.paper ? 7 : 0;
   // เงานุ่มใต้แผ่น วาดจากรูปทรงของกระดาษจริง
-  g.save(); g.shadowColor = 'rgba(60,44,40,.34)'; g.shadowBlur = 26; g.shadowOffsetY = 12; g.drawImage(sheetC, PM, PM); g.restore();
+  if (!poBare) { g.save(); g.shadowColor = 'rgba(60,44,40,.34)'; g.shadowBlur = 26; g.shadowOffsetY = 12; g.drawImage(sheetC, PM, PM); g.restore(); }
   for (const [i, [x, y, cw, ch]] of cells.entries()) {
     const p = PO.ph[i], r = [x - lip, y - lip, cw + lip * 2, ch + lip * 2]; g.fillStyle = '#1B1514'; g.fillRect(...r);
     try { shot(g, await loadImg(p.src), PO.filter, ...r, p.z, p.x, p.y); }
@@ -302,12 +313,12 @@ Object.assign(ACT, {
   async poSave() {
     try {
       const { id: old, ...state } = PO;
-      const s = await stage.snap(LAYOUTS[PO.layout].out), c = newCanvas(s.width, s.height), g = c.getContext('2d'); g.fillStyle = '#FFF8F0'; g.fillRect(0, 0, c.width, c.height); g.drawImage(s, 0, 0);
+      const c = await poCut(LAYOUTS[PO.layout].out);
       if (!await savePola(c, { cap: state.cap, date: state.date, place: state.place }, state, old)) return;
       PO = old ? poDraft : null; poDraft = null; go('#/memories?tab=polas'); toast(old ? 'แก้โพลารอยด์แล้ว' : 'บันทึกลงความทรงจำแล้ว');
     } catch { toast('บันทึกรูปนี้ไม่ได้ ลองเปลี่ยนรูปแล้วบันทึกอีกครั้ง', 'bad'); }
   },
   poCancel() { askDrop(JSON.stringify(PO) !== (PO.id ? poWas : JSON.stringify(newPola())), 'poDrop'); },
   poDrop() { PO = PO?.id ? poDraft : null; poDraft = null; closeSheet(); go('#/memories?tab=polas'); },
-  poExport: () => exportImg('little-trip-polaroid.png'),
+  poExport: () => exportImg('little-trip-polaroid.png', poCut),
 });

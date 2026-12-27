@@ -34,7 +34,7 @@ Object.assign(ACT, {
     if (!PO?.id) poDraft = PO;
     PO = { ...state, id }; poWas = JSON.stringify(PO); closeSheet(); go(`#/polaroid?edit=${id}`);
   },
-  async getPola(el) { const p = S.polas.find(x => x.id === el.dataset.id), href = p.url || await Pics.url(p.id); if (href) Object.assign(document.createElement('a'), { href, download: 'little-trip-polaroid.jpg' }).click(); },
+  async getPola(el) { const p = S.polas.find(x => x.id === el.dataset.id), href = p.url || await Pics.url(p.id); if (!href) return; const im = await loadImg(href), c = newCanvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); Object.assign(document.createElement('a'), { href: c.toDataURL('image/png'), download: 'little-trip-polaroid.png' }).click(); },
   delPola(el) { closeSheet(); const i = S.polas.findIndex(x => x.id === el.dataset.id), [p] = S.polas.splice(i, 1); save(); render(true); toast('ลบโพลารอยด์แล้ว', 'ok', () => { S.polas.splice(i, 0, p); save(); render(true); }); },
 });
 

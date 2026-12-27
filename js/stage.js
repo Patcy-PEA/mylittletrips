@@ -172,9 +172,9 @@ class Stage {
   async snap(w) { await this.draw(); this.flat(true); const k = (w || this.cv.width) / this.cv.width, c = newCanvas(this.cv.width * k, this.cv.height * k); c.getContext('2d').drawImage(this.cv, 0, 0, c.width, c.height); this.flat(); return c; }
 }
 let stage;
-async function exportImg(name) {
+async function exportImg(name, make = () => stage.snap()) {
   try {
-    const c = await stage.snap(), b = await new Promise(r => c.toBlob(r, 'image/png')), f = new File([b], name, { type: 'image/png' });
+    const c = await make(), b = await new Promise(r => c.toBlob(r, 'image/png')), f = new File([b], name, { type: 'image/png' });
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch { /* ผู้ใช้ปิดเอง */ } return; }
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('ดาวน์โหลดรูปแล้ว');
   } catch { toast('ส่งออกรูปไม่ได้ ลองเปลี่ยนรูปแล้วส่งออกอีกครั้ง', 'bad'); }
