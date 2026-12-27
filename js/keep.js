@@ -18,6 +18,14 @@ function tight(c) {
   const o = newCanvas(r - l + 1, b - t + 1), g = o.getContext('2d'); g.drawImage(c, -l, -t);
   const [R, G, B] = g.getImageData(o.width >> 1, Math.min(8, o.height - 1), 1, 1).data; // สีกระดาษ
   g.globalCompositeOperation = 'destination-over'; g.fillStyle = `rgb(${R},${G},${B})`; g.fillRect(0, 0, o.width, o.height);
+  return edged(o);
+}
+/** เล็มขอบที่เหลื่อมออก ชิดขอบไม่มีพื้นรอง ใส่เงาดำอ่อนที่ริมกระดาษ (ด้านล่างเข้มกว่านิด) */
+function edged(c) {
+  const W = c.width, k = Math.round(W * .008), w = W - k * 2, h = c.height - k * 2, o = newCanvas(w, h), g = o.getContext('2d');
+  g.drawImage(c, -k, -k);
+  g.shadowColor = 'rgba(0,0,0,.06)'; g.shadowBlur = W * .025; g.shadowOffsetY = -W * .006;
+  g.beginPath(); g.rect(-W, -W, w + W * 2, h + W * 2); g.rect(0, 0, w, h); g.fill('evenodd'); // กรอบนอกรูป เงาจึงตกเข้าด้านใน
   return o;
 }
 function downloadFile(f, done = 'บันทึกรูปลงเครื่องแล้ว') {
