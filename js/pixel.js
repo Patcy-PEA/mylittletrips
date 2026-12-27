@@ -49,16 +49,16 @@ const Pixel = (() => {
   DRESS.push(...Object.keys(KIND).filter(k => KIND[k] === 'dress' || /^(g[bd]|md)/.test(k)));
   // สัตว์เลี้ยงที่แต่งตัวได้: neck = เส้นคอ, w = กว้างของชุด, h = สูงของชุด, face = จุดกลางหน้า
   const PET_DOLL = { n2: { H: 152, neck: 90, cx: 50, w: 98, h: 54, face: [50, 62] }, n35: { H: 123, neck: 74, cx: 50, w: 88, h: 42, face: [48, 44] } }, HOOD = ['n42', 'n53', 'n54'];
-  WEAR.pet2 = WEAR.pet3 = WEAR.pet; // เลี้ยงได้ 3 ตัว ชุดกับของแต่งเป็นของตัวแรก
-  const petsOf = c => [c.pet, c.pet2, c.pet3].filter(x => x && x !== 'none');
-  const palsOf = cs => cs.flatMap(c => petsOf(c).map((id, j) => j ? { pet: id, petw: 'none', peta: 'none' } : c)).slice(0, 3);
+  WEAR.pet2 = WEAR.pet3 = WEAR.pet4 = WEAR.pet; // เลี้ยงได้ 4 ตัว ชุดกับของแต่งเป็นของตัวแรก
+  const petsOf = c => [c.pet, c.pet2, c.pet3, c.pet4].filter(x => x && x !== 'none');
+  const palsOf = cs => cs.flatMap(c => petsOf(c).map((id, j) => j ? { pet: id, petw: 'none', peta: 'none' } : c)).slice(0, 4);
   // ตัวตั้งต้นรุ่นแรกมาจากคนละแผ่น หัวกับตัวไม่เท่ากัน จึงแทนด้วยตัวต้นแบบที่แต่งตัวได้
   const LEGACY = { e5: { sp: 'i7' }, e4: { sp: 'i2', top: 't14', bot: 't36' }, a3: { sp: 'i7', hairc: 'c4', hat: 'g6', top: 'i14', bot: 'i34' } };
   function clean(c) {
     c = c && typeof c === 'object' ? c : {}; const old = LEGACY[c.sp]; if (old) c = { ...c, ...old };
     const o = { sp: ALL.includes(c.sp) ? c.sp : 'i7' };
     for (const k in WEAR) o[k] = Object.hasOwn(WEAR[k], c[k]) ? c[k] : 'none';
-    const pals = [...new Set(petsOf(o))]; ['pet', 'pet2', 'pet3'].forEach((k, i) => { o[k] = pals[i] || 'none'; }); // ไม่ซ้ำและเรียงชิดกัน
+    const pals = [...new Set(petsOf(o))]; ['pet', 'pet2', 'pet3', 'pet4'].forEach((k, i) => { o[k] = pals[i] || 'none'; }); // ไม่ซ้ำและเรียงชิดกัน
     if (!PET_DOLL[o.pet]) o.petw = o.peta = 'none';
     if (DOLL[o.sp]) for (const k in CLOTH) o[k] = Object.hasOwn(CLOTH[k], c[k]) ? c[k] : BASIC[o.sp][k];
     return o;
@@ -424,7 +424,7 @@ const Pixel = (() => {
         const im = IM[c.sp], z = (HATTED.includes(c.sp) ? 278 : 262) / im.height;
         shadow(x0 + i * gap, 120); g.drawImage(char(c), x0 + i * gap - (im.width / 2 + PX) * z, 520 - up(1) - (im.height + PT) * z, (im.width + PX * 2) * z, (im.height + PT) * z);
       });
-      pets.forEach((p, i) => { const edge = x0 + (n - 1) * gap + 145, x = Math.max(60, Math.min(900, [edge, x0 - 150, edge + 120][i])); shadow(x, 90); const im = pet(p); put(im, x, 520 - up(2), im.height * .72); });
+      pets.forEach((p, i) => { const edge = x0 + (n - 1) * gap + 145, x = Math.max(60, Math.min(900, [edge, x0 - 150, edge + 120, x0 - 270][i])); shadow(x, 90); const im = pet(p); put(im, x, 520 - up(2), im.height * .72); });
       return cv;
     });
   }
