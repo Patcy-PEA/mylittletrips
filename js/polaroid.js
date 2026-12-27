@@ -236,7 +236,7 @@ async function poCut(w) {
     const out = newCanvas(r - l + 1, b - t + 1); out.getContext('2d').drawImage(c, -l, -t); return out;
   } finally { poBare = false; await stage.draw(); }
 }
-const poOut = async send => { try { await send(await pngFile(await poCut(), 'little-trip-polaroid.png')); } catch { toast('ส่งออกรูปไม่ได้ ลองเปลี่ยนรูปแล้วลองอีกครั้ง', 'bad'); } };
+const poOut = async send => { try { await send(await pngFile(tight(await poCut()), 'little-trip-polaroid.png')); } catch { toast('ส่งออกรูปไม่ได้ ลองเปลี่ยนรูปแล้วลองอีกครั้ง', 'bad'); } };
 async function poBack(g, w, h) {
   const { cells } = poShape(), L = LAYOUTS[PO.layout], sheetC = await sheetOf(PO.layout, PO.pat, 1, PO.win), lip = L.paper ? 7 : 0;
   // เงานุ่มใต้แผ่น วาดจากรูปทรงของกระดาษจริง

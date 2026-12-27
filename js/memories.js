@@ -25,7 +25,7 @@ VIEWS.memories = (_, q) => {
 async function polaOut(el, send) {
   const p = S.polas.find(x => x.id === el.dataset.id), href = p.url || await Pics.url(p.id); if (!href) return toast('ไม่พบรูปใบนี้', 'bad');
   const im = await loadImg(href), c = newCanvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0);
-  await send(await pngFile(c, 'little-trip-polaroid.png'));
+  await send(await pngFile(tight(c), 'little-trip-polaroid.png'));
 }
 Object.assign(ACT, {
   newPage() { const t = S.trips.find(x => phase(x) === 'now') || S.trips.find(x => phase(x) === 'past'), p = { id: uid(), paper: 'line', tint: 'white', title: '', date: today(), place: t ? CITIES[t.city].th : '', note: '', objs: [] }; S.pages.push(p); dWas = { id: p.id, json: JSON.stringify(p), fresh: true }; save(); go(`#/diary/${p.id}`); },

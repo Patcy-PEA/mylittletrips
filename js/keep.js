@@ -10,6 +10,16 @@ async function saveFile(f, done) {
 
 // ---------- ปุ่มบันทึกกับปุ่มแชร์แยกกัน ----------
 const pngFile = async (c, name) => new File([await new Promise(r => c.toBlob(r, 'image/png'))], name, { type: 'image/png' });
+/** โพลารอยด์ตัดชิดขอบกระดาษ ไม่มีพื้นรองหรือเงา อุดจุดใสด้วยสีกระดาษ (พื้นใสกลายเป็นสีดำใน IG) */
+function tight(c) {
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let l = c.width, t = c.height, r = 0, b = 0;
+  for (let y = 0, i = 3; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) if (d[i] > 200) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+  const o = newCanvas(r - l + 1, b - t + 1), g = o.getContext('2d'); g.drawImage(c, -l, -t);
+  const [R, G, B] = g.getImageData(o.width >> 1, Math.min(8, o.height - 1), 1, 1).data; // สีกระดาษ
+  g.globalCompositeOperation = 'destination-over'; g.fillStyle = `rgb(${R},${G},${B})`; g.fillRect(0, 0, o.width, o.height);
+  return o;
+}
 function downloadFile(f, done = 'บันทึกรูปลงเครื่องแล้ว') {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: f.name }); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(done);
