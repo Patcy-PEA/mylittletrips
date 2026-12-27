@@ -1,7 +1,8 @@
-/* Google Maps: วางลิงก์ร้านเพื่อเพิ่มลงทริป, ค้นร้านคะแนนสูงผ่าน Places API (ใช้ key ของผู้ใช้), และคำแนะนำสำหรับทริป */
-const GKEY = 'little-trip-gkey', gkey = () => localStorage.getItem(GKEY) || '';
+/* Google Maps: วางลิงก์ร้านเพื่อเพิ่มลงทริป, เปิดค้นต่อใน Google Maps, และคำแนะนำสำหรับทริป */
+// ไม่ใช้ key ของ Google แล้ว ลบของเก่าที่ค้างในเครื่อง
+localStorage.removeItem('little-trip-gkey'); localStorage.removeItem('little-trip-guse');
 const GCAT = { cafe: ['คาเฟ่', 'top rated cafe', 'cafe'], restaurant: ['ร้านอาหาร', 'top rated restaurant', 'restaurant'], sight: ['ที่เที่ยว', 'top tourist attraction', 'tourist_attraction'], bakery: ['เบเกอรี่', 'top rated bakery', 'bakery'], local: ['ของกินท้องถิ่น', 'best local food', 'restaurant'] };
-let GQ = { city: '', cat: 'cafe', min: 4.5 }, gRes = [], gTok = 0;
+let GQ = { city: '', cat: 'cafe' };
 const gSearchUrl = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 const gCity = c => c.own && c.land ? `${c.name} ${c.land}` : c.name;
 const gPlaceUrl = p => p.gid ? `${gSearchUrl(p.name)}&query_place_id=${encodeURIComponent(p.gid)}` : gSearchUrl(`${p.name} ${gCity(CITIES[p.city])}`);
@@ -27,13 +28,10 @@ VIEWS.gmaps = (_, q) => {
   return { title: 'Google Maps', back: '#/explore', html: `<header class="page-h"><h1>หาร้านจาก Google Maps</h1><p>เลือกเมืองกับหมวด แล้วเพิ่มที่ชอบลงทริป</p></header>
     <div class="gm"><section><div class="chips scroll">${cityList().map(([k, x]) => chip(x.th, k === GQ.city, 'gSet', { k: 'city', v: k })).join('')}</div>
     <div class="chips scroll">${Object.entries(GCAT).map(([k, x]) => chip(x[0], k === GQ.cat, 'gSet', { k: 'cat', v: k }, pix(TYPES[k].pix, 20))).join('')}</div>
-    ${gkey() ? `<div class="chips">${[4, 4.5, 4.7].map(n => chip(`${n} ดาวขึ้นไป`, n === GQ.min, 'gSet', { k: 'min', v: n })).join('')}</div><div id="g-out" aria-live="polite"></div>` : `<div class="paper-card"><h2>${l}คะแนนสูงใน${c.th}</h2><p>เปิดใน Google Maps เลือกร้านที่ชอบ กดแชร์ คัดลอกลิงก์ แล้วกลับมาวางที่นี่</p>${link(`ดู${l}บน Google Maps`, gSearchUrl(`${en} in ${gCity(c)}`), { icon: 'map' })}</div>`}</section>
-    <section><form class="paper-card form" data-submit="gPaste"><h2>วางลิงก์ร้าน</h2><label class="fld"><span>ลิงก์จาก Google Maps</span><textarea name="u" rows="3" required placeholder="https://maps.app.goo.gl/..."></textarea></label><p class="err" id="g-err" role="alert"></p>${btn('อ่านลิงก์', '', { type: 'submit', icon: 'link' })}</form>
-    <details class="paper-card"><summary>${gkey() ? 'เชื่อม Google แล้ว' : 'อยากค้นและเห็นคะแนนจริงในแอป'}</summary><form class="form" data-submit="gKey"><p>ใส่ API key ของ Google Maps Platform ที่เปิด Maps JavaScript API และ Places API (New) ไว้ แอปจะหยุดค้นที่ ${GMAX} ครั้งต่อเดือนเพื่อให้อยู่ในโควตาฟรี key เก็บในเครื่องนี้เท่านั้น ถ้าจำกัดเว็บของ key ไว้ ให้อนุญาต <b class="wrap">${esc(location.origin)}/*</b></p><label class="fld"><span>Google API key</span><input name="k" type="password" autocomplete="off" required></label><div class="acts">${btn('เชื่อม Google', '', { type: 'submit', kind: 'soft' })}${gkey() ? btn('ลบ key', 'gUnlink', { kind: 'ghost' }) : ''}</div></form></details></section></div>`, mount() { if (gkey()) gSearch(); } };
+    <div class="paper-card"><h2>${l}คะแนนสูงใน${c.th}</h2><p>เปิดใน Google Maps เลือกร้านที่ชอบ กดแชร์ คัดลอกลิงก์ แล้วกลับมาวางที่นี่</p>${link(`ดู${l}บน Google Maps`, gSearchUrl(`${en} in ${gCity(c)}`), { icon: 'map' })}</div></section>
+    <section><form class="paper-card form" data-submit="gPaste"><h2>วางลิงก์ร้าน</h2><label class="fld"><span>ลิงก์จาก Google Maps</span><textarea name="u" rows="3" required placeholder="https://maps.app.goo.gl/..."></textarea></label><p class="err" id="g-err" role="alert"></p>${btn('อ่านลิงก์', '', { type: 'submit', icon: 'link' })}</form></section></div>` };
 };
-ACT.gSet = el => { const { k, v } = el.dataset; GQ[k] = k === 'min' ? +v : v; history.replaceState(history.state, '', '#/gmaps'); render(true); };
-SUBMIT.gKey = f => { localStorage.setItem(GKEY, formData(f).k.trim()); location.reload(); };
-ACT.gUnlink = () => { localStorage.removeItem(GKEY); location.reload(); };
+ACT.gSet = el => { const { k, v } = el.dataset; GQ[k] = v; history.replaceState(history.state, '', '#/gmaps'); render(true); };
 
 // ---------- วางลิงก์ ----------
 /** อ่านชื่อกับพิกัดจากลิงก์ Google Maps */
@@ -65,36 +63,6 @@ SUBMIT.gPaste = async f => {
 let gDraft;
 SUBMIT.gSave = f => { const { name, type, cost } = formData(f), p = keepG({ id: 'g-' + uid(), name: name.trim(), type, city: gDraft.city, addr: gDraft.addr, lat: gDraft.lat, lng: gDraft.lng, cost: finite(cost, 0, 0, 1e5) }); if (p) { adding = [p.id]; addSheet(); } };
 
-// ---------- ค้นผ่าน Places API ----------
-let gLib;
-// ราคาและโควตา: คะแนนรีวิวอยู่ในกลุ่ม Text Search Enterprise ฟรี 1,000 ครั้งต่อเดือน จึงหยุดที่ 900 และจำผลไว้ไม่ค้นซ้ำ
-const GMAX = 700, gMemo = new Map(), gUse = () => { const m = today().slice(0, 7), [a, n] = (localStorage.getItem('little-trip-guse') || '').split(':'); return a === m ? +n : 0; };
-const gCount = () => localStorage.setItem('little-trip-guse', `${today().slice(0, 7)}:${gUse() + 1}`);
-const gLoad = () => gLib ||= new Promise((ok, no) => {
-  const s = document.createElement('script'), bad = m => { gLib = null; no(new Error(m)); };
-  window.gm_authFailure = () => { const o = $('#g-out'); if (o) o.innerHTML = gBad('Google ไม่รับ key นี้ เช็กว่าเปิด Places API (New) และอนุญาตเว็บนี้แล้ว'); };
-  window.__gmReady = () => google.maps.importLibrary('places').then(ok, () => bad('โหลด Places ไม่ได้'));
-  s.src = `https://maps.googleapis.com/maps/api/js?${new URLSearchParams({ key: gkey(), v: 'weekly', loading: 'async', callback: '__gmReady', language: 'th' })}`; s.onerror = () => bad('ต่อ Google Maps ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'); document.head.append(s);
-});
-const gBad = m => empty('cloud', 'ค้นจาก Google ไม่ได้', esc(m), btn('ลองอีกครั้ง', 'gRetry', { kind: 'soft' }));
-ACT.gRetry = () => gSearch();
-async function gSearch() {
-  const out = $('#g-out'), n = ++gTok, c = CITIES[GQ.city], [, en, type] = GCAT[GQ.cat]; if (!out) return; out.innerHTML = `<div class="grid two-up">${skeleton(4)}</div>`;
-  try {
-    const key = `${GQ.city}|${GQ.cat}|${GQ.min}`;
-    if (!gMemo.has(key)) {
-      if (gUse() >= GMAX) throw new Error(`เดือนนี้ค้นครบ ${GMAX} ครั้งแล้ว หยุดไว้ก่อนเพื่อไม่ให้เกินโควตาฟรี`);
-      const { Place } = await gLoad(); gCount();
-      gMemo.set(key, (await Place.searchByText({ textQuery: `${en} in ${gCity(c)}`, fields: ['id', 'displayName', 'location', 'rating', 'userRatingCount', 'formattedAddress', 'googleMapsURI'], includedType: type, minRating: GQ.min, maxResultCount: 12, language: 'th', ...(c.lat != null && { locationBias: { center: { lat: c.lat, lng: c.lng }, radius: 20000 } }) })).places);
-    }
-    const places = gMemo.get(key);
-    if (n !== gTok || !out.isConnected) return;
-    gRes = [...places].sort((a, b) => b.rating - a.rating || b.userRatingCount - a.userRatingCount);
-    out.innerHTML = gRes.length ? `<p class="hint">ข้อมูลจาก Google Maps เดือนนี้ค้นไป ${gUse()} จาก ${GMAX} ครั้ง</p><div class="grid two-up">${gRes.map((p, i) => { return `<article class="place"><div class="place-body"><h3>${esc(p.displayName)}</h3><p class="row">${rating({ rating: p.rating, reviews: p.userRatingCount })}</p><p class="meta">${ic('pin', 16)}<span>${esc(p.formattedAddress)}</span></p><div class="acts">${btn('เพิ่มลงทริป', 'gAdd', { icon: 'plus', kind: 'soft', data: { i } })}<a class="more" href="${esc(p.googleMapsURI)}" target="_blank" rel="noopener">รูปและรีวิว</a></div></div></article>`; }).join('')}</div>` : empty('cloud', 'ไม่มีที่ไหนถึงคะแนนนี้', 'ลองลดคะแนนขั้นต่ำลง');
-  } catch (e) { if (n === gTok && out.isConnected) out.innerHTML = gBad(/key|auth|denied|PERMISSION/i.test(e.message) ? 'Google ไม่รับ key นี้ เช็กว่าเปิด Places API (New) แล้ว' : e.message); }
-}
-ACT.gAdd = el => { const p = gRes[el.dataset.i], q = keepG({ id: 'g-' + p.id.replace(/[^\w-]/g, ''), gid: p.id, name: p.displayName, type: GQ.cat, city: GQ.city, addr: p.formattedAddress, lat: p.location.lat(), lng: p.location.lng(), cost: GQ.cat === 'sight' ? 0 : 300 }); if (q) { adding = [q.id]; addSheet(); } };
-
 // ---------- คาเฟ่ใกล้ฉัน (หน้า Home) ----------
 let near = null; // { at, list, google } เก็บไว้ในรอบการใช้งาน ไม่ค้นซ้ำเอง
 const nearAway = d => d < 1 ? `${Math.round(d * 100) * 10} ม.` : `${d.toFixed(1)} กม.`;
@@ -102,9 +70,9 @@ function nearBox() {
   if (!near) return `<div class="paper-card near-c"><p>หา${TYPES[nearType()]?.th || 'คาเฟ่'}รอบตัวคุณ ในระยะ 5–10 กม.</p>${btn('ใช้ตำแหน่งของฉัน', 'nearFind', { icon: 'pin', kind: 'soft' })}</div>`;
   if (near.busy) return `<div class="paper-card near-c" role="status"><p>กำลังหาคาเฟ่ใกล้คุณ</p></div>`;
   if (near.err) return `<div class="paper-card near-c" role="status"><p>${esc(near.err)}</p>${btn('ลองอีกครั้ง', 'nearFind', { kind: 'soft' })}</div>`;
-  const { at, q, list, google: fromG } = near, maps = `https://www.google.com/maps/search/${encodeURIComponent(q || NEAR_Q[near.type] || 'cafe')}/@${at.lat},${at.lng},14z`;
-  const rows = list.map((p, i) => `<li><span><b>${esc(p.name)}</b>${nearAway(p.d)}${p.rating ? ` · ${p.rating.toFixed(1)} ดาว` : ''}<small>${esc(p.addr)}</small></span><span class="acts">${link('แผนที่', p.url, { kind: 'ghost' })}${p.add ? btn('เพิ่ม', 'nearAdd', { icon: 'plus', data: { i } }) : ''}</span></li>`).join('');
-  return `${q ? `<p class="hint">ผลค้นหา “${esc(q)}” ใกล้คุณ เรียงจากใกล้ก่อน แล้วตามคะแนน</p>` : ''}${list.length ? `<ul class="paper-card near-l">${rows}</ul>` : `<div class="paper-card near-c"><p>${fromG ? 'ไม่พบในระยะ 10 กม.' : 'ยังไม่มีร้านในแอปที่อยู่ในระยะ 10 กม.'}</p></div>`}
+  const { at, q, list } = near, maps = `https://www.google.com/maps/search/${encodeURIComponent(q || NEAR_Q[near.type] || 'cafe')}/@${at.lat},${at.lng},14z`;
+  const rows = list.map(p => `<li><span><b>${esc(p.name)}</b>${nearAway(p.d)}${p.rating ? ` · ${p.rating.toFixed(1)} ดาว` : ''}<small>${esc(p.addr)}</small></span><span class="acts">${link('แผนที่', p.url, { kind: 'ghost' })}</span></li>`).join('');
+  return `${q ? `<p class="hint">ผลค้นหา “${esc(q)}” ใกล้คุณ เรียงจากใกล้ก่อน แล้วตามคะแนน</p>` : ''}${list.length ? `<ul class="paper-card near-l">${rows}</ul>` : `<div class="paper-card near-c"><p>ยังไม่มีร้านในแอปที่อยู่ในระยะ 10 กม.</p></div>`}
     <div class="acts">${link(q ? 'ค้นต่อใน Google Maps' : `ดู${TYPES[near.type]?.th || 'คาเฟ่'}รอบตัวใน Google Maps`, maps, { icon: 'pin', kind: 'ghost' })}${btn('หาใหม่', 'nearFind', { kind: 'ghost' })}</div>`;
 }
 /** ใกล้ก่อน (แบ่งเป็นช่วงระยะ) แล้วในช่วงเดียวกันเอาคะแนนสูงก่อน */
@@ -115,15 +83,8 @@ const nearMemo = new Map(), nearType = () => $('#ex-out') ? F.type : '';
 /** กดเปลี่ยนประเภทบน Explore แล้วผลใกล้ฉันเปลี่ยนตาม */
 const nearSync = () => { if ($('#ex-out') && near?.at && !near.busy && near.type !== F.type) nearFind(); else nearPaint(); };
 const nearPaint = () => { const o = $('#near'); if (o) o.innerHTML = nearBox(); };
-async function nearSearch(at, q, type) {
-  const usable = gkey() && gUse() < GMAX;
-  if (usable) {
-    const { Place } = await gLoad(); gCount();
-    const dLat = 10 / 111, dLng = dLat / Math.cos(at.lat * Math.PI / 180);
-    const { places } = await Place.searchByText({ textQuery: q || NEAR_Q[type] || 'cafe', fields: ['id', 'displayName', 'location', 'rating', 'userRatingCount', 'formattedAddress', 'googleMapsURI'], ...(!q && (!type || type === 'cafe') && { includedType: 'cafe' }), maxResultCount: 20, language: 'th', locationRestriction: { north: at.lat + dLat, south: at.lat - dLat, east: at.lng + dLng, west: at.lng - dLng } });
-    return { google: true, list: places.map(p => { const lat = p.location.lat(), lng = p.location.lng(); return { raw: p, name: p.displayName, rating: p.rating, addr: p.formattedAddress || '', url: p.googleMapsURI, d: km(at, { lat, lng }), city: nearCity(lat, lng) }; }).map(p => ({ ...p, add: p.city[1] <= 120 })) };
-  }
-  return { google: false, list: PLACES.filter(q ? p => [p.name, p.addr, p.blurb, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q.toLowerCase()) : type ? has(type) : has('cafe', 'bakery', 'coffee')).filter(p => p.lat != null).map(p => ({ name: p.name, rating: p.rating, addr: p.addr, url: gPlaceUrl(p), d: km(at, p) })) };
+function nearSearch(at, q, type) {
+  return { list: PLACES.filter(q ? p => [p.name, p.addr, p.blurb, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q.toLowerCase()) : type ? has(type) : has('cafe', 'bakery', 'coffee')).filter(p => p.lat != null).map(p => ({ name: p.name, rating: p.rating, addr: p.addr, url: gPlaceUrl(p), d: km(at, p) })) };
 }
 ACT.nearFind = () => nearFind(near?.q);
 /** ค้นจากช่องค้นหาหน้า Home: ถ้าไม่ได้ตำแหน่ง ไปหน้า Explore ตามเดิม */
@@ -133,19 +94,18 @@ function nearFind(q, noPos) {
   const fail = err => { near = { err, q, type }; nearPaint(); noPos?.(); };
   if (!navigator.geolocation) return fail('เครื่องนี้บอกตำแหน่งไม่ได้');
   near = { busy: true, q, type }; nearPaint();
-  navigator.geolocation.getCurrentPosition(async pos => {
+  navigator.geolocation.getCurrentPosition(pos => {
     const at = { lat: +pos.coords.latitude.toFixed(5), lng: +pos.coords.longitude.toFixed(5) };
     try {
-      const k = `${type}|${q || ''}|${at.lat.toFixed(3)},${at.lng.toFixed(3)}|${!!gkey()}`;
-      if (!nearMemo.has(k)) nearMemo.set(k, await nearSearch(at, q, type));
+      const k = `${type}|${q || ''}|${at.lat.toFixed(3)},${at.lng.toFixed(3)}`;
+      if (!nearMemo.has(k)) nearMemo.set(k, nearSearch(at, q, type));
       const r = nearMemo.get(k);
-      near = { at, q, type, google: r.google, list: r.list.filter(p => p.d <= 10).sort(nearRank).slice(0, 8) };
+      near = { at, q, type, list: r.list.filter(p => p.d <= 10).sort(nearRank).slice(0, 8) };
       if ($('#ex-out') && F.type !== type && !q) return nearFind();
     } catch { near = { q, type, err: 'ค้นไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง' }; }
     nearPaint();
   }, e => fail(e.code === 1 ? 'ยังไม่ได้อนุญาตตำแหน่ง เปิดสิทธิ์ตำแหน่งให้เว็บนี้ก่อน' : 'หาตำแหน่งไม่เจอ ลองอีกครั้ง'), { timeout: 10000, maximumAge: 300000 });
 }
-ACT.nearAdd = el => { const p = near.list[el.dataset.i]; gRes = [p.raw]; GQ.cat = 'cafe'; GQ.city = p.city[0]; ACT.gAdd({ dataset: { i: 0 } }); };
 
 // ---------- คำแนะนำสำหรับทริป ----------
 const SK = { all: ['ทั้งหมด', () => true], eat: ['ร้านอาหาร', has('restaurant', 'local', 'brunch')], cafe: ['คาเฟ่', has('cafe', 'bakery', 'coffee')], sight: ['ที่เที่ยว', has('sight', 'photo', 'hidden')] };
