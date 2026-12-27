@@ -479,3 +479,4 @@ html { touch-action: manipulation; }
 .studio #po-t { margin-bottom: 0; }
 /* โปรไฟล์: ตัวละครอยู่ในห้องที่เลือกไว้ กว้างเต็มการ์ด */
 .paper-card.meet { display: flex; flex-direction: column; align-items: stretch; } .paper-card.meet > img.myroom { width: 100%; height: auto; max-height: none; aspect-ratio: 16/9; object-fit: cover; object-position: center bottom; box-shadow: var(--edge); margin: 0 0 14px; image-rendering: pixelated; }
+.noshare :is([data-act=lookShare], [data-act=poShare], [data-act=sharePola]) { display: none; }

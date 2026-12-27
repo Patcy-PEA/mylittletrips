@@ -21,11 +21,17 @@ VIEWS.memories = (_, q) => {
     <nav class="tabs memo" aria-label="ประเภทความทรงจำ"><a href="#/memories" ${polas ? 'aria-current="page"' : ''}>${ic('image', 19)}โพลารอยด์</a><a href="#/memories?tab=diary" ${polas || albs ? '' : 'aria-current="page"'}>${ic('book', 19)}ไดอารี่</a><a href="#/memories?tab=albums" ${albs ? 'aria-current="page"' : ''}>${ic('camera', 19)}อัลบั้ม</a></nav>${albs ? albumList() : polas ? wall() : books()}`,
     mount() { showPics($('#main')); $$('canvas[data-page]').forEach(c => { const pg = S.pages.find(x => x.id === c.dataset.page); new Stage(c, { size: () => [1080, 1350], back: g => pageBack(g, pg), objs: pg.objs, still: true }); }); } };
 };
+/** โพลารอยด์ที่เก็บไว้ -> ไฟล์ PNG แล้วส่งต่อให้บันทึกหรือแชร์ */
+async function polaOut(el, send) {
+  const p = S.polas.find(x => x.id === el.dataset.id), href = p.url || await Pics.url(p.id); if (!href) return toast('ไม่พบรูปใบนี้', 'bad');
+  const im = await loadImg(href), c = newCanvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0);
+  await send(await pngFile(c, 'little-trip-polaroid.png'));
+}
 Object.assign(ACT, {
   newPage() { const t = S.trips.find(x => phase(x) === 'now') || S.trips.find(x => phase(x) === 'past'), p = { id: uid(), paper: 'line', tint: 'white', title: '', date: today(), place: t ? CITIES[t.city].th : '', note: '', objs: [] }; S.pages.push(p); dWas = { id: p.id, json: JSON.stringify(p), fresh: true }; save(); go(`#/diary/${p.id}`); },
   openPola(el) {
     const p = S.polas.find(x => x.id === el.dataset.id), when = [p.date && fmt(p.date), esc(p.place)].filter(Boolean).join(' ');
-    showPics(sheet('โพลารอยด์', `<div class="pview">${polaImg(p)}${when ? `<p>${when}</p>` : ''}${p.ed ? btn('แก้ไข', 'editPola', { icon: 'edit', data: { id: p.id } }) : '<p class="hint">ใบนี้บันทึกไว้ก่อนมีปุ่มแก้ไข เลยแก้ต่อไม่ได้</p>'}<div class="acts">${btn('ดาวน์โหลด', 'getPola', { icon: 'download', kind: 'soft', data: { id: p.id } })}${btn('ลบ', 'delPola', { icon: 'trash', kind: 'ghost', data: { id: p.id } })}</div></div>`));
+    showPics(sheet('โพลารอยด์', `<div class="pview">${polaImg(p)}${when ? `<p>${when}</p>` : ''}${p.ed ? btn('แก้ไข', 'editPola', { icon: 'edit', data: { id: p.id } }) : '<p class="hint">ใบนี้บันทึกไว้ก่อนมีปุ่มแก้ไข เลยแก้ต่อไม่ได้</p>'}<div class="acts">${btn('บันทึกลงเครื่อง', 'getPola', { icon: 'download', kind: 'soft', data: { id: p.id } })}${btn('แชร์', 'sharePola', { icon: 'share', kind: 'soft', data: { id: p.id } })}${btn('ลบ', 'delPola', { icon: 'trash', kind: 'ghost', data: { id: p.id } })}</div></div>`));
   },
   async editPola(el) {
     const id = el.dataset.id, u = await Pics.url(`st-${id}`);
@@ -34,7 +40,8 @@ Object.assign(ACT, {
     if (!PO?.id) poDraft = PO;
     PO = { ...state, id }; poWas = JSON.stringify(PO); closeSheet(); go(`#/polaroid?edit=${id}`);
   },
-  async getPola(el) { const p = S.polas.find(x => x.id === el.dataset.id), href = p.url || await Pics.url(p.id); if (!href) return; const im = await loadImg(href), c = newCanvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); Object.assign(document.createElement('a'), { href: c.toDataURL('image/png'), download: 'little-trip-polaroid.png' }).click(); },
+  getPola: el => polaOut(el, downloadFile),
+  sharePola: el => polaOut(el, shareFile),
   delPola(el) { closeSheet(); const i = S.polas.findIndex(x => x.id === el.dataset.id), [p] = S.polas.splice(i, 1); save(); render(true); toast('ลบโพลารอยด์แล้ว', 'ok', () => { S.polas.splice(i, 0, p); save(); render(true); }); },
 });
 

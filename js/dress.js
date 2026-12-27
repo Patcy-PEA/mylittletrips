@@ -218,17 +218,25 @@ Object.assign(ACT, {
     save(); roomBar(); roomBgs(); roomDraw(); $(`#rm-b [data-k="${k}"]`)?.focus({ preventScroll: true });
   },
   rmShot() { // ถามชื่อก่อน จะใส่หรือเว้นว่างก็ได้
-    sheet('เก็บรูปลุคนี้', `<form class="form pview" data-submit="rmSave"><img src="${$('#rm-s').src}" alt="ตัวอย่างรูป"><label class="fld"><span>ชื่อรูป (ไม่ใส่ก็ได้)</span><input name="cap" maxlength="60" placeholder="เช่น ลุคไปคาเฟ่"></label>${btn('เก็บเข้าอัลบั้ม', '', { type: 'submit', icon: 'check' })}</form>`);
+    sheet('เก็บรูปลุคนี้', `<form class="form pview" data-submit="rmSave"><img src="${$('#rm-s').src}" alt="ตัวอย่างรูป"><label class="fld"><span>ชื่อรูป (ไม่ใส่ก็ได้)</span><input name="cap" maxlength="60" placeholder="เช่น ลุคไปคาเฟ่"></label>${btn('เก็บเข้าอัลบั้ม', '', { type: 'submit', icon: 'check' })}<div class="acts">${btn('บันทึกลงเครื่อง', 'lookSave', { icon: 'download', kind: 'soft' })}${btn('แชร์', 'lookShare', { icon: 'share', kind: 'soft' })}</div></form>`);
   },
 });
 
 /** รูปจากห้องแต่งตัวเก็บรวมในอัลบั้ม "แต่งตัว" ที่สร้างให้เอง */
+/** รูปลุคในกรอบชมพู มีชื่อรูปถ้าพิมพ์ไว้ */
+async function lookCard(cap) {
+  const im = await loadImg($('#rm-s').src), c = newCanvas(640, cap ? 520 : 446), g = c.getContext('2d');
+  g.fillStyle = '#F4C8D2'; g.fillRect(0, 0, c.width, c.height); pxBox(g, 32, 32, 576, 382, '#FFFCF8'); cover(g, im, 32, 32, 576, 382);
+  if (cap) { await fontsReady(cap); g.fillStyle = INK; g.textAlign = 'center'; g.font = `600 34px ${HAND}`; g.fillText(cap, 320, 476, 560); }
+  return c;
+}
+const lookOut = async (el, send) => { try { const cap = formData(el.closest('form')).cap.trim(); await send(await pngFile(await lookCard(cap), 'little-trip-look.png')); } catch { toast('ทำรูปไม่ได้ ลองอีกครั้ง', 'bad'); } };
+ACT.lookSave = el => lookOut(el, downloadFile);
+ACT.lookShare = el => lookOut(el, shareFile);
 SUBMIT.rmSave = async f => {
   const b = $('.btn', f); if (b.disabled) return; b.disabled = true;
   try {
-    const cap = formData(f).cap.trim(), im = await loadImg($('#rm-s').src), c = newCanvas(640, cap ? 520 : 446), g = c.getContext('2d');
-    g.fillStyle = '#F4C8D2'; g.fillRect(0, 0, c.width, c.height); pxBox(g, 32, 32, 576, 382, '#FFFCF8'); cover(g, im, 32, 32, 576, 382);
-    if (cap) { await fontsReady(cap); g.fillStyle = INK; g.textAlign = 'center'; g.font = `600 34px ${HAND}`; g.fillText(cap, 320, 476, 560); }
+    const cap = formData(f).cap.trim(), c = await lookCard(cap);
     const id = uid(); await Pics.put(id, await new Promise(r => c.toBlob(r, 'image/jpeg', .9)));
     let a = album('looks'); const made = !a; if (made) albums().push(a = { id: 'looks', name: 'แต่งตัว', trip: '', pics: [] });
     a.pics.push({ id, cap, at: Date.now() });

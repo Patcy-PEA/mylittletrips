@@ -236,6 +236,7 @@ async function poCut(w) {
     const out = newCanvas(r - l + 1, b - t + 1); out.getContext('2d').drawImage(c, -l, -t); return out;
   } finally { poBare = false; await stage.draw(); }
 }
+const poOut = async send => { try { await send(await pngFile(await poCut(), 'little-trip-polaroid.png')); } catch { toast('ส่งออกรูปไม่ได้ ลองเปลี่ยนรูปแล้วลองอีกครั้ง', 'bad'); } };
 async function poBack(g, w, h) {
   const { cells } = poShape(), L = LAYOUTS[PO.layout], sheetC = await sheetOf(PO.layout, PO.pat, 1, PO.win), lip = L.paper ? 7 : 0;
   // เงานุ่มใต้แผ่น วาดจากรูปทรงของกระดาษจริง
@@ -265,7 +266,7 @@ VIEWS.polaroid = (_, q) => {
     <div class="canvas-w bare"><canvas id="cv" tabindex="0" aria-label="โพลารอยด์ ลากรูปหรือสติกเกอร์เพื่อจัดตำแหน่ง"></canvas></div><div class="tools">
     <label class="fld"><span>ซูมรูป</span><input type="range" id="po-z" min="1" max="3" step=".05" value="1"></label>
     <div class="tabs small" id="po-t">${Object.entries(T).map(([k, [l, i]], n) => `<button type="button" data-act="poTab" data-k="${k}" aria-pressed="${!n}">${ic(i, 19)}${l}</button>`).join('')}</div><div id="po-b"></div>
-    <div class="acts end">${btn('ส่งออก PNG', 'poExport', { icon: 'download', kind: 'soft' })}</div></div></div>${editBar('poSave', 'poCancel')}`,
+    <div class="acts end">${btn('บันทึกลงเครื่อง', 'poExport', { icon: 'download', kind: 'soft' })}${btn('แชร์', 'poShare', { icon: 'share', kind: 'soft' })}</div></div></div>${editBar('poSave', 'poCancel')}`,
     mount() {
       if (q?.edit && PO.id !== q.edit) return void setTimeout(() => go('#/memories?tab=polas'));
       let from; const start = (x, y) => { const i = poShape().cells.findIndex(([a, b, w, h]) => x > a && x < a + w && y > b && y < b + h); if (i < 0) return false; PO.act = i; from = { ...PO.ph[i] }; $('#po-z').value = from.z; if (poTab === 'photo') poPanel(); return true; };
@@ -320,5 +321,6 @@ Object.assign(ACT, {
   },
   poCancel() { askDrop(JSON.stringify(PO) !== (PO.id ? poWas : JSON.stringify(newPola())), 'poDrop'); },
   poDrop() { PO = PO?.id ? poDraft : null; poDraft = null; closeSheet(); go('#/memories?tab=polas'); },
-  poExport: () => exportImg('little-trip-polaroid.png', poCut),
+  poExport: () => poOut(downloadFile),
+  poShare: () => poOut(shareFile),
 });

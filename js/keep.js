@@ -8,6 +8,20 @@ async function saveFile(f, done) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(done); return true;
 }
 
+// ---------- ปุ่มบันทึกกับปุ่มแชร์แยกกัน ----------
+const pngFile = async (c, name) => new File([await new Promise(r => c.toBlob(r, 'image/png'))], name, { type: 'image/png' });
+function downloadFile(f, done = 'บันทึกรูปลงเครื่องแล้ว') {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: f.name }); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(done);
+}
+async function shareFile(f) {
+  if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  downloadFile(f, 'เครื่องนี้แชร์ตรงไม่ได้ บันทึกรูปให้แทน');
+}
+
+// เครื่องที่ส่งไฟล์ไปแอปอื่นไม่ได้ ซ่อนปุ่มแชร์ เหลือปุ่มบันทึกอย่างเดียว
+if (!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] })) document.documentElement.classList.add('noshare');
+
 // ---------- แผนทริปเป็นรูป ----------
 /** รูปแนวตั้งกว้าง 1080: ฉากกับตัวละครด้านบน แล้วไล่ทีละวัน */
 async function tripPic(t) {
