@@ -51,7 +51,7 @@ ACT.savePic = () => saveFile(picFile, 'ดาวน์โหลดรูปแ�
 const toData = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 async function makeBackup() {
   save(); const pics = {};
-  for (const id of new Set(albums().flatMap(a => a.pics.map(p => p.id)))) { const u = await Pics.url(id); if (u) pics[id] = await toData(await (await fetch(u)).blob()); }
+  for (const id of new Set(fileIds())) { const u = await Pics.url(id); if (u) pics[id] = await toData(await (await fetch(u)).blob()); }
   return new File([JSON.stringify({ app: 'little-trip', v: 1, at: new Date().toISOString(), data: JSON.parse(localStorage.getItem(KEY)), pics })], `little-trip-backup-${today()}.json`, { type: 'application/json' });
 }
 /** ไฟล์มาจากข้างนอก: ตัดอักขระที่แทรกเป็นโค้ดได้ออกจากข้อความทุกช่อง */
@@ -59,7 +59,7 @@ const scrub = v => typeof v === 'string' ? (/^\s*javascript:/i.test(v) ? '' : v.
 function readBackup(text) {
   const j = JSON.parse(text), d = scrub(j.data), ok = x => Array.isArray(x);
   if (j.app !== 'little-trip' || !d?.user?.char || !ok(d.trips) || !ok(d.favs) || !d.trips.every(t => t.id && t.start && ok(t.members) && ok(t.bookings) && ok(t.days) && t.days.every(x => ok(x.am) && ok(x.pm) && ok(x.eve)))) throw new Error('format');
-  const pics = Object.entries(j.pics || {}).filter(([k, v]) => /^[\w-]+$/.test(k) && /^data:image\/(png|jpeg|webp|gif);base64,[\w+/=]+$/.test(v));
+  const pics = Object.entries(j.pics || {}).filter(([k, v]) => /^[\w-]+$/.test(k) && /^data:(image\/(png|jpeg|webp|gif)|application\/pdf);base64,[\w+/=]+$/.test(v));
   return { data: d, pics, at: new Date(j.at) };
 }
 let backupFile = null, incoming = null;
@@ -79,4 +79,4 @@ ACT.restoreYes = async () => {
   catch { localStorage.setItem(KEY, old); load(); render(); return toast('เปิดไฟล์ไม่สำเร็จ ข้อมูลเดิมยังอยู่ครบ', 'bad'); }
   incoming = null; go('#/trips'); toast('เปิดไฟล์สำรองแล้ว'); tidyPics().catch(() => {});
 };
-const keepCard = () => `<section class="paper-card"><h2>สำรองข้อมูล</h2><p>เก็บทริป ไดอารี่ โพลารอยด์ และอัลบั้มเป็นไฟล์เดียว ย้ายเครื่องหรือล้างเบราว์เซอร์แล้วเปิดกลับมาได้</p><div class="acts">${btn('สำรองข้อมูล', 'backup', { icon: 'download' })}<label class="btn soft">${ic('image', 19)}<span>เปิดไฟล์สำรอง</span><input class="vh" type="file" accept=".json,application/json" id="restore"></label></div></section>`;
+const keepCard = () => `<section class="paper-card"><h2>สำรองข้อมูล</h2><p>เก็บทริป ไดอารี่ Food Diary โพลารอยด์ และอัลบั้มเป็นไฟล์เดียว ย้ายเครื่องหรือล้างเบราว์เซอร์แล้วเปิดกลับมาได้</p><div class="acts">${btn('สำรองข้อมูล', 'backup', { icon: 'download' })}<label class="btn soft">${ic('image', 19)}<span>เปิดไฟล์สำรอง</span><input class="vh" type="file" accept=".json,application/json" id="restore"></label></div></section>`;

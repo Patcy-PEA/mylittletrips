@@ -22,6 +22,7 @@ const fontsReady = text => Promise.all([`600 40px ${HAND}`, `400 40px ${HAND}`, 
 // b สว่าง, c คอนทราสต์, s ความสด, rgb สี, f เฟด, n เกรน, p จำนวนพิกเซลด้านสั้น, pal จานสี
 // ฟิล์มโพลารอยด์: lo/hi สีของเงากับไฮไลต์, g แสงฟุ้ง, v ขอบมืด, leak แสงรั่ว (คำนวณเองเพื่อให้ Safari ใช้ได้)
 const FILTERS = {
+  flash: { th: 'ฟิล์มแฟลช', b: -8, c: 1.24, s: .84, lo: [22, 12, 9], hi: [250, 249, 238], n: 11, g: .16, v: .42 },
   none: { th: 'ต้นฉบับ' },
   pola: { th: 'โพลารอยด์', b: 20, c: 1.1, s: .92, lo: [38, 32, 42], hi: [255, 250, 230], n: 16, g: .28, v: .24 },
   polaold: { th: 'โพลาเก่า', b: 20, c: 1, s: .68, lo: [72, 54, 48], hi: [255, 241, 204], n: 22, g: .32, v: .28 },
@@ -83,13 +84,6 @@ function paintPhoto(g, im, w, h, cap) {
   if (im) cover(g, im, -w / 2 + p, -h / 2 + p, w - p * 2, h * .8);
   if (cap) { g.fillStyle = INK; g.font = `600 ${w * .068}px ${HAND}`; g.textAlign = 'center'; g.fillText(cap, 0, h / 2 - h * .05, w - p * 2); }
 }
-const PATTERNS = { cream: 'ครีม', pink: 'ชมพู', butter: 'เนย', rose: 'กุหลาบ', gingham: 'ตาราง', dots: 'จุด', stripe: 'ลายทาง' };
-function pattern(g, id, w, h) {
-  g.fillStyle = { pink: '#F4C8D2', butter: '#F8E5A6', rose: '#D995A5' }[id] || '#FFFCF8'; g.fillRect(0, 0, w, h);
-  if (id === 'gingham') for (let y = 0; y < h; y += 40) for (let x = 0; x < w; x += 40) { const n = (x / 40 % 2) + (y / 40 % 2); if (n) { g.fillStyle = n === 2 ? '#EDA9BA' : '#F8D3DC'; g.fillRect(x, y, 40, 40); } }
-  if (id === 'dots') { g.fillStyle = '#F4C8D2'; for (let y = 20; y < h; y += 56) for (let x = (y / 56 | 0) % 2 ? 48 : 20; x < w; x += 56) { g.fillRect(x - 6, y - 12, 12, 24); g.fillRect(x - 12, y - 6, 24, 12); } }
-  if (id === 'stripe') { g.fillStyle = '#F8E5A6'; for (let x = 0; x < w; x += 80) g.fillRect(x, 0, 40, h); }
-}
 function wrapText(g, text, width) {
   const seg = window.Intl?.Segmenter ? [...new Intl.Segmenter('th', { granularity: 'word' }).segment(text)].map(s => s.segment) : [...text], out = [''];
   for (const s of seg) {
@@ -101,7 +95,9 @@ function wrapText(g, text, width) {
 }
 
 const stickerSrc = id => {
-  if (id?.startsWith('me:')) { try { return Pixel.charUrl(JSON.parse(id.slice(3))); } catch { return ''; } }
+  if (id?.startsWith('us:')) return usSrc(id);
+  if (id?.startsWith('my:')) return myStickers().find(s => s.id === id.slice(3))?.src || '';
+  if (id?.startsWith('me:')) { try { return Pixel.charUrl(JSON.parse(id.slice(3).replace(/”/g, '"'))); } catch { return ''; } }
   return Object.hasOwn(SPR, id) ? SPR[id] : '';
 };
 /** ผืนวาด: ลาก หมุน ย่อขยาย ลบ ได้ทั้งเมาส์ นิ้ว และคีย์บอร์ด */
@@ -113,7 +109,7 @@ class Stage {
   }
   src(o) { return o.t === 'photo' ? o.src : stickerSrc(o.id); }
   img(o) { return this.imgs.get(this.src(o)); }
-  dim(o) { if (o.t === 'photo') return [o.w, o.w * 1.14]; const i = this.img(o); return [o.w, i ? o.w * i.height / i.width : o.w]; }
+  dim(o) { if (o.t === 'photo' && !o.bare) return [o.w, o.w * 1.14]; const i = this.img(o); return [o.w, i ? o.w * i.height / i.width : o.w]; }
   async need() { await Promise.all(this.objs.map(async o => { const s = this.src(o); if (s && !this.imgs.get(s)) this.imgs.set(s, await loadImg(s).catch(() => null)); })); }
   async draw() {
     const n = ++this.tick; await this.need();
@@ -123,11 +119,11 @@ class Stage {
   flat(clean) {
     const { cv, bg } = this; if (!bg) return;
     if (cv.width !== bg.width || cv.height !== bg.height) { cv.width = bg.width; cv.height = bg.height; }
-    const g = cv.getContext('2d'); g.drawImage(bg, 0, 0);
+    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(bg, 0, 0);
     for (const o of this.objs) {
       const [w, h] = this.dim(o), i = this.img(o);
       g.save(); g.translate(o.x, o.y); g.rotate(o.r * Math.PI / 180);
-      if (o.t === 'photo') paintPhoto(g, i, w, h, o.cap); else if (i) { g.imageSmoothingQuality = 'high'; g.drawImage(i, -w / 2, -h / 2, w, h); }
+      if (o.t === 'photo' && !o.bare) paintPhoto(g, i, w, h, o.cap); else if (i) { g.imageSmoothingQuality = 'high'; g.drawImage(i, -w / 2, -h / 2, w, h); }
       if (!clean && o === this.sel) this.handles(g, w, h);
       g.restore();
     }
@@ -183,12 +179,26 @@ async function exportImg(name) {
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('ดาวน์โหลดรูปแล้ว');
   } catch { toast('ส่งออกรูปไม่ได้ ลองเปลี่ยนรูปแล้วส่งออกอีกครั้ง', 'bad'); }
 }
-const mates = () => [...new Map(S.trips.flatMap(t => t.members).map(m => [JSON.stringify(Pixel.clean(m.char)), m])).entries()].slice(0, 8);
-const trayBody = k => (k === 'ตัวจิ๋ว' ? mates().map(([c, m]) => `<button type="button" data-act="stick" data-id="${esc('me:' + c)}" aria-label="ตัวจิ๋วของ ${esc(m.name)}"><img src="${Pixel.charUrl(m.char)}" alt=""></button>`).join('') : '')
+const mates = () => [...new Map(crewAll().map(m => [JSON.stringify(Pixel.clean(m.char)), m])).entries()].slice(0, 8);
+const trayBody = k => k === 'ของฉัน' ? mineBody() : (k === 'ตัวจิ๋ว' ? usBody() + `<p class="st-h">ท่าเดี่ยว</p>` + mates().map(([c, m]) => `<button type="button" data-act="stick" data-id="${esc('me:' + c)}" aria-label="ตัวจิ๋วของ ${esc(m.name)}"><img src="${Pixel.charUrl(m.char)}" alt=""></button>`).join('') : '')
   + PACK[k].map((s, i) => `<button type="button" data-act="stick" data-id="${s}" aria-label="สติกเกอร์${k} ${i + 1}"><img src="${SPR[s]}" alt=""></button>`).join('');
-const tray = () => { const ks = ['ตัวจิ๋ว', ...Object.keys(PACK).filter(k => k !== 'ตัวจิ๋ว')]; return `<div class="chips scroll" id="tray-t">${ks.map((k, i) => chip(k, !i, 'trayTab', { k })).join('')}</div><div class="tray" id="tray">${trayBody(ks[0])}</div><p class="hint">ลากปุ่มมุมขวาล่างเพื่อหมุนและย่อขยาย หรือใช้ลูกศร + - [ ] บนคีย์บอร์ด</p>`; };
+const tray = () => { const ks = Object.keys(PACK); return `<div class="packs" id="tray-t">${packTabs(ks, 'trayTab')}</div><div class="tray" id="tray">${trayBody(ks[0])}</div><p class="hint">ลากปุ่มมุมขวาล่างเพื่อหมุนและย่อขยาย หรือใช้ลูกศร + - [ ] บนคีย์บอร์ด</p>`; };
 ACT.trayTab = el => { $$('#tray-t .chip').forEach(c => c.setAttribute('aria-pressed', c === el)); $('#tray').innerHTML = trayBody(el.dataset.k); };
-ACT.stick = el => { const id = el.dataset.id, j = () => (Math.random() - .5) * 140, wide = id.startsWith('me:') || PACK['เทป'].includes(id); stage.add({ t: 'sticker', id, x: stage.cv.width / 2 + j(), y: stage.cv.height / 2 + j(), w: wide ? 290 : 190, r: 0 }); };
+ACT.stick = el => { const id = el.dataset.id, j = () => (Math.random() - .5) * 140, wide = /^(me|us):/.test(id) || PACK['กระดาษ'].includes(id); stage.add({ t: 'sticker', id, x: stage.cv.width / 2 + j(), y: stage.cv.height / 2 + j(), w: wide ? 290 : 190, r: 0 }); };
 const SAMPLES = [101, 12, 54, 28, 51, 42, 104, 16, 72, 40, 0, 77];
+/** แถบล่างของหน้าแต่ง: บันทึกหรือยกเลิก ติดจออยู่เสมอ */
+const editBar = (yes, no) => `<div class="savebar dirty edit">${btn('ยกเลิก', no, { kind: 'ghost' })}${btn('บันทึก', yes, { icon: 'check' })}</div>`;
+/** มีของแก้ไว้แล้วกดยกเลิก ถามก่อนทิ้ง */
+const askDrop = (changed, act) => changed ? sheet('ทิ้งที่แก้ไว้ไหม', `<p>สิ่งที่แต่งรอบนี้จะหายไป</p><div class="sheet-foot">${btn('แต่งต่อ', 'closeSheet', { kind: 'ghost' })}${btn('ทิ้ง', act)}</div>`) : ACT[act]();
+/** รายการเลื่อนลงที่แต่ละแถวโชว์หน้าตาจริง (select ของเครื่องแสดงฟอนต์กับสีไม่ได้) */
+const drop = (label, rows, cur, act, data) => `<details class="drop"><summary aria-label="เลือก${label}">${(rows.find(r => r[0] === cur) || rows[0])[1]}</summary><div class="drop-list" role="group" aria-label="${label}">${rows.map(([v, html]) => `<button type="button" data-act="${act}" ${data(v)} aria-pressed="${v === cur}">${html}</button>`).join('')}</div></details>`;
+// เลือกแล้วย้ายค่าขึ้นหัวรายการแล้วพับ; แตะข้างนอกหรือกด Esc ก็พับ
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.drop-list button'), d = e.target.closest?.('.drop');
+  if (b) { d.querySelector('summary').innerHTML = b.innerHTML; $$('button', d).forEach(x => x.setAttribute('aria-pressed', x === b)); d.open = false; }
+  $$('.drop[open]').forEach(x => { if (x !== d) x.open = false; });
+});
+document.addEventListener('keydown', e => { const d = e.key === 'Escape' && e.target.closest?.('.drop[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); } });
 const samplePick = act => `<div class="samples">${SAMPLES.map((n, i) => `<button type="button" data-act="${act}" data-src="${photoUrl(n, 900)}" aria-label="รูปตัวอย่าง ${i + 1}">${img(n, 160)}</button>`).join('')}</div>`;
-const upload = id => `<label class="btn wide">${ic('image', 19)}<span>อัปโหลดรูป</span><input class="vh" type="file" accept="image/*" id="${id}"></label>`;
+/* ถ่ายรูป = เปิดกล้องของเครื่อง (บนคอมจะเป็นหน้าเลือกไฟล์) อัปโหลด = เลือกรูปที่มีอยู่ ทั้งสองช่องใช้ตัวรับเดียวกันผ่าน data-up */
+const upload = id => `<div class="shots"><label class="btn">${ic('camera', 19)}<span>ถ่ายรูป</span><input class="vh" type="file" accept="image/*" capture="environment" data-up="${id}" id="${id}-cam"></label><label class="btn">${ic('image', 19)}<span>อัปโหลดรูป</span><input class="vh" type="file" accept="image/*" data-up="${id}" id="${id}"></label></div>`;

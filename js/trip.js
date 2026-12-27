@@ -3,7 +3,7 @@ VIEWS.trips = () => {
   const by = p => S.trips.filter(t => phase(t) === p).sort((a, b) => a.start.localeCompare(b.start));
   const card = t => { const [n, txt] = countdown(t); return `<a class="tcard ${phase(t)}" href="#/trip/${t.id}"><img class="scene" src="${Pixel.scene(t.days[Math.min(1, t.days.length - 1)].scene, chars(t))}" alt=""><div><h3>${esc(t.name)}</h3><p>${CITIES[t.city].name} ${range(t)}</p><p class="tc">${n ? `<b>${n}</b>` : ''}${txt}</p>${faces(t)}</div></a>`; };
   const up = [...by('now'), ...by('next')], past = by('past');
-  return { title: 'My Trips', html: `<header class="page-h split"><div><h1>ทริปของฉัน</h1><p>${up.length ? `มี ${up.length} ทริปรออยู่` : 'ยังไม่มีทริปที่รออยู่'}</p></div>${link('สร้างทริป', '#/plan', { icon: 'plus' })}</header>
+  return { title: 'My Trips', html: `<header class="page-h split"><div><h1>ทริปของฉัน</h1><p>${up.length ? `มี ${up.length} ทริปรออยู่` : 'ยังไม่มีทริปที่รออยู่'}</p></div>${up.length ? link('สร้างทริป', '#/plan', { icon: 'plus' }) : ''}</header>
     ${up.length ? `<div class="tcards">${up.map(card).join('')}</div>` : empty('suitcase', 'กระเป๋ายังว่าง', 'เลือกเมืองกับวันที่ แล้วเราจะร่างแผนให้ทั้งทริป', link('สร้างทริปแรก', '#/plan', { icon: 'plus' }))}
     ${past.length ? section('ไปมาแล้ว', `<div class="tcards">${past.map(card).join('')}</div>`, ['เปิดความทรงจำ', '#/memories']) : ''}` };
 };
@@ -18,17 +18,19 @@ VIEWS.plan = (id, q) => {
   P.town = CITIES[P.city]?.th || ''; P.land = P.city ? landOf(P.city) : ''; P.auto = !P.budget; if (P.auto) P.budget = autoBudget();
   return { title: ed ? 'แก้ไขทริป' : 'สร้างทริป', back: ed ? `#/trip/${id}` : '#/trips', html: `<div class="planner"><form class="form" data-submit="${ed ? 'editTrip' : 'createTrip'}" data-id="${id || ''}" novalidate>
     <h1>${ed ? 'แก้ไขทริป' : 'ไปไหนกันดี'}</h1>
-    ${ed ? `<p class="lead">${CITIES[ed.city].th} เปลี่ยนวันหรืองบได้ ถ้าจะเปลี่ยนเมืองให้สร้างทริปใหม่</p>` : ''}
+    ${ed ? `<p class="lead">เปลี่ยนเมือง วัน หรืองบได้ ที่ที่ใส่ไว้ในแผนแล้วจะยังอยู่</p>` : ''}
     <label class="fld"><span>ชื่อทริป</span><input name="name" maxlength="60" value="${esc(P.name)}" placeholder="เช่น โซลกับขนมปังไม่จำกัด"></label>
-    ${ed ? '' : combo('town', 'ไปเมืองไหน', P.town, 'พิมพ์ หรือกดเลือกจากรายชื่อ') + `<div id="land-box" hidden>${combo('land', 'ประเทศ', P.land, 'เช่น เวียดนาม')}<p class="hint">เมืองนี้ยังไม่มีร้านแนะนำ จะได้แผนวันว่างไว้เติมเอง หรือหาร้านจาก Google Maps</p></div>`}
+    ${combo('town', 'ไปเมืองไหน', P.town, 'พิมพ์ หรือกดเลือกจากรายชื่อ') + `<div id="land-box" hidden>${combo('land', 'ประเทศ', P.land, 'เช่น เวียดนาม')}<p class="hint">เมืองนี้ยังไม่มีร้านแนะนำ จะได้แผนวันว่างไว้เติมเอง หรือหาร้านจาก Google Maps</p></div>`}
     <div class="two"><label class="fld"><span>วันไป</span><input type="date" name="start" value="${P.start}" required></label><label class="fld"><span>วันกลับ</span><input type="date" name="end" value="${P.end}" required></label></div><p class="err" id="e-date" role="alert"></p>
     <fieldset><legend>ไปกับใคร</legend><div class="radios four">${Object.entries(WITH).map(([k, l]) => `<label><input type="radio" name="with" value="${k}" ${P.with === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
     <div class="two"><label class="fld"><span>จำนวนคน</span><div class="step">${iconBtn('minus', 'ลดจำนวนคน', 'pax', { n: -1 }, 'line')}<input name="travelers" inputmode="numeric" value="${P.travelers}" aria-label="จำนวนคน">${iconBtn('plus', 'เพิ่มจำนวนคน', 'pax', { n: 1 }, 'line')}</div></label>
     <label class="fld"><span>งบรวมทั้งทริป (บาท)</span><input name="budget" inputmode="numeric" value="${P.budget}"></label></div><p class="err" id="e-num" role="alert"></p>
-    <fieldset><legend>ชอบแบบไหน (เลือกได้หลายข้อ)</legend><div class="chips">${Object.entries(STYLES).map(([k, l]) => `<label class="chip"><input class="vh" type="checkbox" name="prefs" value="${k}" ${P.prefs.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
+
     <div class="form-end">${btn(ed ? 'บันทึกการแก้ไข' : 'ร่างแผนให้เลย', '', { type: 'submit' })}${ed ? btn('ลบทริปนี้', 'delTrip', { icon: 'trash', kind: 'ghost', data: { id } }) : ''}</div></form>
     <aside class="pass" aria-live="polite" id="pass"></aside></div>`, mount() { const f = $('.planner form'); f.oninput = e => { if (e.target.name === 'budget') P.auto = false; readP(f); if (P.auto && !ed) f.budget.value = P.budget = autoBudget(); pass(); }; $$('.combo', f).forEach(mountCombo); pass(); } };
 };
+
+const PROVINCES = 'กระบี่ กรุงเทพมหานคร กาญจนบุรี กาฬสินธุ์ กำแพงเพชร ขอนแก่น จันทบุรี ฉะเชิงเทรา ชลบุรี ชัยนาท ชัยภูมิ ชุมพร เชียงราย เชียงใหม่ ตรัง ตราด ตาก นครนายก นครปฐม นครพนม นครราชสีมา นครศรีธรรมราช นครสวรรค์ นนทบุรี นราธิวาส น่าน บึงกาฬ บุรีรัมย์ ปทุมธานี ประจวบคีรีขันธ์ ปราจีนบุรี ปัตตานี พระนครศรีอยุธยา พังงา พัทลุง พิจิตร พิษณุโลก เพชรบุรี เพชรบูรณ์ แพร่ พะเยา ภูเก็ต มหาสารคาม มุกดาหาร แม่ฮ่องสอน ยะลา ยโสธร ร้อยเอ็ด ระนอง ระยอง ราชบุรี ลพบุรี ลำปาง ลำพูน เลย ศรีสะเกษ สกลนคร สงขลา สตูล สมุทรปราการ สมุทรสงคราม สมุทรสาคร สระแก้ว สระบุรี สิงห์บุรี สุโขทัย สุพรรณบุรี สุราษฎร์ธานี สุรินทร์ หนองคาย หนองบัวลำภู อ่างทอง อุดรธานี อุทัยธานี อุตรดิตถ์ อุบลราชธานี อำนาจเจริญ'.split(' ');
 
 // ช่องพิมพ์ที่กดเลือกจากรายชื่อได้
 const COMBO = {
@@ -65,10 +67,12 @@ function findTown(town, land) {
   const q = town.trim().toLowerCase(), same = (...n) => n.some(x => x.toLowerCase() === q); if (!q) return {};
   const id = cityList().find(([, c]) => same(c.th, c.name))?.[0]; if (id) return { id };
   const m = MORE_CITIES.find(m => same(m[0], m[1])); if (m) return { fresh: { th: m[0], name: m[1], land: m[2], lat: m[3], lng: m[4] } };
+  const pv = town.trim().replace(/^(จังหวัด|จ\.)\s*/, '');
+  if (PROVINCES.includes(pv)) return { fresh: { th: pv, land: 'ไทย' } };
   return { fresh: { th: town, land }, ask: true };
 }
 const autoBudget = () => (CITIES[P.city]?.perDay || 3000) * Math.max(1, P.start && P.end ? diffDays(P.start, P.end) + 1 : 1) * clamp(P.travelers || 1, 1, 20);
-function readP(f) { const d = new FormData(f); Object.assign(P, { name: d.get('name'), start: d.get('start'), end: d.get('end'), with: d.get('with'), travelers: +d.get('travelers'), budget: +String(d.get('budget')).replace(/[^\d.]/g, ''), prefs: d.getAll('prefs') });
+function readP(f) { const d = new FormData(f); Object.assign(P, { name: d.get('name'), start: d.get('start'), end: d.get('end'), with: d.get('with'), travelers: +d.get('travelers'), budget: +String(d.get('budget')).replace(/[^\d.]/g, '') });
   if (!d.has('town')) return;
   P.town = d.get('town'); P.land = d.get('land'); P.find = findTown(P.town, P.land); P.city = P.find.id || ''; $('#land-box').hidden = !P.find.ask; }
 function pass() {
@@ -98,12 +102,23 @@ SUBMIT.createTrip = f => {
   setTimeout(() => { S.trips.push(t); const ok = save(); d.oncancel = null; d.close(); go(`#/trip/${t.id}`); if (ok) toast(own ? `ได้ ${t.days.length} วันแล้ว กดแต่ละวันเพื่อเพิ่มที่ที่อยากไป` : `ร่างแผน ${t.days.length} วันเสร็จแล้ว ลากเพื่อสลับได้เลย`); }, 1500);
 };
 SUBMIT.editTrip = f => {
-  readP(f); if (!checkP()) return;
-  const t = trip(f.dataset.id), n = diffDays(P.start, P.end) + 1;
+  readP(f); if (!checkP(true)) return;
+  const t = trip(f.dataset.id), was = CITIES[t.city].th, n = diffDays(P.start, P.end) + 1;
   while (t.days.length < n) t.days.push({ ...emptyDay(), scene: 'cafe', title: 'วันว่าง ๆ' });
   const cut = t.days.splice(n); let moved = 0; cut.forEach(d => itemsOf(d).forEach(i => { t.days[n - 1].eve.push(i); moved++; }));
-  const { city, town, land, find, auto, ...rest } = P; Object.assign(t, rest, { name: P.name.trim() || t.name }); save(); go(`#/trip/${t.id}`); toast(moved ? `บันทึกแล้ว ย้าย ${moved} ที่จากวันที่ตัดออกไปไว้วันสุดท้าย` : 'บันทึกการแก้ไขแล้ว');
+  const { city, town, land, find, auto, ...rest } = P; Object.assign(t, rest, { name: P.name.trim() || t.name });
+  if (town.trim() !== was) moveTrip(t, city || registerCity(find.fresh), was);
+  save(); go(`#/trip/${t.id}`); toast(moved ? `บันทึกแล้ว ย้าย ${moved} ที่จากวันที่ตัดออกไปไว้วันสุดท้าย` : 'บันทึกการแก้ไขแล้ว');
 };
+/** เปลี่ยนเมืองของทริป: ของที่ใส่ไว้เองอยู่ครบ แผนที่ยังว่างทั้งทริปถึงจะร่างใหม่ */
+function moveTrip(t, city, was) {
+  if (city === t.city) return;
+  keepCity(city); t.city = city;
+  const th = CITIES[city].th; if (t.name === `ทริป${was}`) t.name = `ทริป${th}`;
+  t.check.push(...makeChecklist(city).filter(x => !t.check.some(y => y.t === x.t)));
+  const blank = t.days.every(d => !itemsOf(d).length), draft = blank && generate(t);
+  t.days.forEach((d, i) => { if (blank) for (const k of [...Object.keys(SLOTS), 'title', 'scene']) d[k] = draft[i][k]; else d.title = d.title?.replace(was, th); });
+}
 ACT.delTrip = el => { const t = trip(el.dataset.id); sheet('ลบทริปนี้ไหม', `<p>${esc(t.name)} พร้อมแผนและรายจ่ายจะหายไป ส่วนโพลารอยด์กับไดอารี่ยังอยู่</p><div class="sheet-foot">${btn('เก็บไว้', 'closeSheet', { kind: 'ghost' })}${btn('ลบทริป', 'delTripYes', { icon: 'trash', data: { id: t.id } })}</div>`); };
 ACT.delTripYes = el => { const i = S.trips.findIndex(t => t.id === el.dataset.id), [t] = S.trips.splice(i, 1); save(); closeSheet(); go('#/trips'); toast(`ลบ ${t.name} แล้ว`, 'ok', () => { S.trips.splice(i, 0, t); save(); render(); }); };
 
@@ -115,35 +130,62 @@ VIEWS.trip = (id, q, tab = '', n) => {
   if (!body) return notFound();
   const v = body(t, n); if (!v) return notFound();
   const cur = tab === 'day' ? '' : tab;
-  return { title: t.name, back: tab === 'day' ? `#/trip/${id}` : '#/trips', html: `<header class="trip-h">${img(c.photo, 1400, '', '', 'city')}<div class="trip-ht"><h1>${esc(t.name)}</h1><p>${c.name} ${range(t)}</p>${faces(t)}</div><div class="trip-c">${cn ? `<b>${cn}</b>` : ''}<span>${ct}</span></div><div class="trip-a">${iconBtn('share', 'แชร์ทริป', 'shareTrip', { id }, 'solid')}<a class="ibtn solid" href="#/plan/${id}" aria-label="แก้ไขทริป" title="แก้ไขทริป">${ic('edit', 20)}</a></div></header>
+  return { title: t.name, back: tab === 'day' ? `#/trip/${id}` : '#/trips', html: `<header class="trip-h">${t.cover ? `<img class="ph in" data-pic="${esc(t.cover)}" alt="รูปปกทริป">` : img(c.photo, 1400, '', '', 'city')}<div class="trip-ht"><h1>${esc(t.name)}</h1><p>${c.name} ${range(t)}</p>${faces(t)}</div><div class="trip-c">${cn ? `<b>${cn}</b>` : ''}<span>${ct}</span></div><div class="trip-a"><a class="ibtn solid" href="#/scene/${id}" aria-label="แต่งปกทริป" title="แต่งปกทริป">${ic('image', 20)}</a>${iconBtn('share', 'แชร์ทริป', 'shareTrip', { id }, 'solid')}<a class="ibtn solid" href="#/plan/${id}" aria-label="แก้ไขทริป" title="แก้ไขทริป">${ic('edit', 20)}</a></div></header>
     <nav class="tabs" aria-label="ส่วนของทริป">${TABS.map(([k, l, i]) => `<a href="#/trip/${id}${k ? '/' + k : ''}" ${k === cur ? 'aria-current="page"' : ''}>${ic(i, 19)}${l}</a>`).join('')}</nav>${v.html}`, mount: v.mount };
 };
+const PLAN_KINDS = { sight: ['ที่เที่ยว', 'pin'], eat: ['กิน', 'heart'], hotel: ['โรงแรม', 'bed'], move: ['เดินทาง', 'train'] };
+const FILE_OK = /^(image\/(png|jpeg|webp|gif)|application\/pdf)$/, FILE_MAX = 10e6, FILE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf';
+const slotOf = time => +time.slice(0, 2) < 12 ? 'am' : +time.slice(0, 2) < 17 ? 'pm' : 'eve';
+const locUrl = loc => /^https:\/\//i.test(loc) ? loc : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`;
+const fileField = `<label class="fld"><span>แนบไฟล์ (รูปหรือ PDF ไม่เกิน 10 MB)</span><input type="file" name="files" accept="${FILE_ACCEPT}" multiple></label>`;
+const fileBtn = f => `<button type="button" class="file" data-act="openFile" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${ic('image', 15)}<span>${esc(f.name)}</span></button>`;
+async function keepFiles(input) {
+  const out = []; let bad = 0;
+  for (const f of input?.files || []) {
+    if (!FILE_OK.test(f.type) || f.size > FILE_MAX) { bad++; continue; }
+    const id = 'f' + uid(); try { await Pics.put(id, f); out.push({ id, name: f.name.slice(0, 80), type: f.type }); } catch { bad++; }
+  }
+  if (bad) toast(`แนบไม่ได้ ${bad} ไฟล์ รับรูปหรือ PDF ไม่เกิน 10 MB`, 'bad');
+  return out;
+}
+/** ของที่ตั้งเวลาไว้ ขยับไปอยู่ตามลำดับเวลาในช่วงนั้น */
+function placeByTime(t, d, slot, x) {
+  if (!x.time) return;
+  const l = d[slot]; l.splice(l.indexOf(x), 1);
+  const at = schedule(t, d).filter(e => e.slot === slot).findIndex(e => e.time > hourOf(x.time));
+  l.splice(at < 0 ? l.length : at, 0, x);
+}
 const bico = k => ({ plane: 'j3', train: 'j8', ticket: 'b73' })[k] ? `<img class="bico" src="${SPR[{ plane: 'j3', train: 'j8', ticket: 'b73' }[k]]}" alt="">` : ic(k, 26);
 const binder = (l, r, cls = '') => `<div class="binder ${cls}"><div class="page">${l}</div><div class="rings" aria-hidden="true">${'<i></i>'.repeat(6)}</div><div class="page">${r}</div></div>`;
 
 function tripDays(t) {
   const now = today(), first = [...t.bookings].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), cs = costs(t);
-  const cards = t.days.map((d, i) => { const dt = addDays(t.start, i), st = dt < now ? 'done' : dt === now ? 'today' : ''; return `<a class="dcard ${st}" href="#/trip/${t.id}/day/${i + 1}"><img class="scene" src="${Pixel.scene(d.scene, chars(t))}" alt="ฉาก${Pixel.SCENES[d.scene]?.th || ''}"><div><small>${st === 'today' ? '<mark>วันนี้</mark>' : ''}วันที่ ${i + 1}, ${fmtDow(dt)}</small><h3>${esc(d.title || 'ยังไม่ตั้งชื่อวัน')}</h3><p>${itemsOf(d).length ? `${itemsOf(d).length} ที่` : 'ยังว่างอยู่'}</p></div></a>`; }).join('');
-  return { html: walkway(t) + binder(`<div class="day-top"><h2>แต่ละวัน</h2>${btn('เก็บเป็นรูป', 'tripPic', { icon: 'image', kind: 'soft sm', data: { id: t.id } })}</div><div class="dcards">${cards}</div>`, `<h2>ตั๋วและการจอง</h2>${first.length ? `<ul class="book">${first.map(b => `<li>${bico(b.type)}<span><b>${esc(b.title)}</b>${fmtDow(b.date)} ${esc(b.time)}</span>${iconBtn('trash', `ลบ ${b.title}`, 'delBook', { t: t.id, id: b.id })}</li>`).join('')}</ul>` : '<p class="quiet">ใส่เที่ยวบิน ที่พัก หรือตั๋ว จะได้เห็นว่าอะไรมาก่อน</p>'}${btn('เพิ่มการจอง', 'addBook', { icon: 'plus', kind: 'soft', data: { t: t.id } })}
+  const cards = t.days.map((d, i) => { const dt = addDays(t.start, i), st = dt < now ? 'done' : dt === now ? 'today' : ''; return `<a class="dcard ${st}" href="#/trip/${t.id}/day/${i + 1}"><img class="scene" ${d.photo ? `data-pic="${esc(d.photo)}"` : `src="${Pixel.scene(d.scene, chars(t))}"`} alt="ฉาก${Pixel.SCENES[d.scene]?.th || ''}"><div><small>${st === 'today' ? '<mark>วันนี้</mark>' : ''}วันที่ ${i + 1}, ${fmtDow(dt)}</small><h3>${esc(d.title || 'ยังไม่ตั้งชื่อวัน')}</h3><p>${itemsOf(d).length ? `${itemsOf(d).length} ที่` : 'ยังว่างอยู่'}</p></div></a>`; }).join('');
+  return { html: walkway(t) + binder(`<div class="day-top"><h2>แต่ละวัน</h2>${btn('เก็บเป็นรูป', 'tripPic', { icon: 'image', kind: 'soft sm', data: { id: t.id } })}</div><div class="dcards">${cards}</div>`, `<h2>ตั๋วและการจอง</h2>${first.length ? `<ul class="book">${first.map(b => `<li>${bico(b.type)}<span><b>${esc(b.title)}</b>${fmtDow(b.date)} ${esc(b.time)}${(b.files || []).map(fileBtn).join('')}</span>${iconBtn('edit', `แก้ไข ${b.title}`, 'addBook', { t: t.id, id: b.id })}${iconBtn('trash', `ลบ ${b.title}`, 'delBook', { t: t.id, id: b.id })}</li>`).join('')}</ul>` : '<p class="quiet">ใส่เที่ยวบิน ที่พัก หรือตั๋ว จะได้เห็นว่าอะไรมาก่อน</p>'}${btn('เพิ่มการจอง', 'addBook', { icon: 'plus', kind: 'soft', data: { t: t.id } })}
     <h2>ทั้งทริปบนแผนที่</h2><div class="map"></div><p class="est">ค่าใช้จ่ายตามแผน <b>${baht(cs.total)}</b> ต่อคน ${baht(cs.total / t.travelers)}</p>`) + (phase(t) === 'past' ? '' : section('แนะนำสำหรับทริปนี้', `<div class="paper-card">${suggestBox(t)}</div>`)),
     mount() { const ps = [...new Set(t.days.flatMap(itemsOf).map(i => i.pid).filter(Boolean))].map(i => PLACE[i]); mountMap($('.map'), ps.map(p => pt(p)), { onPick: i => go(`#/place/${i}`) }); } };
 }
-ACT.addBook = el => { const t = trip(el.dataset.t); sheet('เพิ่มการจอง', `<form class="form" data-submit="saveBook" data-t="${t.id}"><fieldset><legend>ประเภท</legend><div class="radios four">${[['plane', 'บิน'], ['train', 'รถไฟ'], ['bed', 'ที่พัก'], ['ticket', 'ตั๋ว']].map(([k, l], i) => `<label><input type="radio" name="type" value="${k}" ${i ? '' : 'checked'}><span>${ic(k, 20)}${l}</span></label>`).join('')}</div></fieldset><label class="fld"><span>รายละเอียด</span><input name="title" required maxlength="80" placeholder="เช่น บินกรุงเทพฯ ไปอินชอน"></label><div class="two"><label class="fld"><span>วันที่</span><input type="date" name="date" value="${t.start}" required></label><label class="fld"><span>เวลา</span><input type="time" name="time" value="09:00" required></label></div><div class="sheet-foot">${btn('เพิ่มการจอง', '', { type: 'submit' })}</div></form>`); };
-SUBMIT.saveBook = f => { trip(f.dataset.t).bookings.push({ id: uid(), ...formData(f) }); save(); closeSheet(); render(true); toast('เพิ่มการจองแล้ว'); };
+ACT.addBook = el => { const t = trip(el.dataset.t), b = t.bookings.find(x => x.id === el.dataset.id); sheet(b ? 'แก้ไขการจอง' : 'เพิ่มการจอง', `<form class="form" data-submit="saveBook" data-t="${t.id}" data-id="${b?.id || ''}"><fieldset><legend>ประเภท</legend><div class="radios four">${[['plane', 'บิน'], ['train', 'รถไฟ'], ['bed', 'ที่พัก'], ['ticket', 'ตั๋ว']].map(([k, l], i) => `<label><input type="radio" name="type" value="${k}" ${(b ? b.type === k : !i) ? 'checked' : ''}><span>${ic(k, 20)}${l}</span></label>`).join('')}</div></fieldset><label class="fld"><span>รายละเอียด</span><input name="title" value="${esc(b?.title || '')}" required maxlength="80" placeholder="เช่น บินกรุงเทพฯ ไปอินชอน"></label><div class="two"><label class="fld"><span>วันที่</span><input type="date" name="date" value="${esc(b?.date || t.start)}" required></label><label class="fld"><span>เวลา</span><input type="time" name="time" value="${esc(b?.time || '09:00')}" required></label></div>${fileField}<div class="sheet-foot">${btn('เพิ่มการจอง', '', { type: 'submit' })}</div></form>`); };
+SUBMIT.saveBook = async f => {
+  const { type, title, date, time } = formData(f), files = await keepFiles(f.elements.files), l = trip(f.dataset.t).bookings, old = l.find(b => b.id === f.dataset.id);
+  const b = old || { id: uid() }; Object.assign(b, { type, title, date, time }); if (files.length) b.files = [...(b.files || []), ...files]; if (!old) l.push(b);
+  save(); closeSheet(); render(true); toast(old ? 'บันทึกแล้ว' : 'เพิ่มการจองแล้ว');
+};
 ACT.delBook = el => { const t = trip(el.dataset.t), i = t.bookings.findIndex(b => b.id === el.dataset.id), [b] = t.bookings.splice(i, 1); save(); render(true); toast(`ลบ ${b.title} แล้ว`, 'ok', () => { t.bookings.splice(i, 0, b); save(); render(true); }); };
 
 function tripDay(t, n) {
   const i = n - 1, d = t.days[i]; if (!d) return null;
   const sc = schedule(t, d), pts = sc.filter(e => e.p), sum = sc.reduce((s, e) => s + e.cost + (e.move ? e.move.cost * t.travelers : 0), 0), mv = sc.reduce((s, e) => s + (e.move?.min || 0), 0);
   let k = 0;
-  const row = e => { const num = e.p ? ++k : 0, x = e.it, love = x.love || []; return `${e.move ? `<li class="leg" aria-label="เดินทาง ${e.move.min} นาที">${e.move.mode === 'walk' ? ic('walk', 17) : `<img src="${SPR.j9}" alt="">`}${e.move.mode === 'walk' ? 'เดิน' : 'รถ / รถไฟ'} ${e.move.min} นาที${e.move.cost ? `, คนละ ${baht(e.move.cost)}` : ''}</li>` : ''}<li class="stop" data-item="${x.id}"><button type="button" class="grip" aria-label="ลากเพื่อย้าย ${esc(e.p?.name || x.title)} หรือกดเพื่อเลือกที่ใหม่" data-grip="${x.id}">${ic('grip', 20)}</button>
-      ${e.p ? `<a href="#/place/${e.p.id}" class="stop-img" tabindex="-1" aria-hidden="true">${img(e.p.photo, 200, '', '', e.p.scene)}<b>${num}</b></a>` : `<span class="stop-img note">${ic('edit', 22)}</span>`}
-      <div><small>${clock(e.time)}${e.p ? ` ${TYPES[e.p.types[0]].th}` : ''}</small><h4>${e.p ? `<a href="#/place/${e.p.id}">${esc(e.p.name)}</a>` : esc(x.title)}</h4><p>${e.cost ? baht(e.cost) : 'ฟรี'}${x.note ? ` <q>${esc(x.note)}</q>` : ''}</p></div>
-      <button type="button" class="love" aria-pressed="${love.includes(S.user.name)}" aria-label="โหวตให้ ${esc(e.p?.name || x.title)}" data-act="love" data-id="${x.id}">${ic('heart', 18)}${love.length || ''}</button>${iconBtn('more', 'ตัวเลือก', 'itemMenu', { id: x.id })}</li>`; };
+  const row = e => { const num = e.p ? ++k : 0, x = e.it, love = x.love || [], kind = PLAN_KINDS[x.kind];
+    const extra = `${x.loc ? `<a class="loc" href="${esc(locUrl(x.loc))}" target="_blank" rel="noopener">${ic('pin', 15)}<span>${/^https:/i.test(x.loc) ? 'เปิดแผนที่' : esc(x.loc)}</span></a>` : ''}${(x.files || []).map(f => `<button type="button" class="file" data-act="openFile" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${ic('image', 15)}<span>${esc(f.name)}</span></button>`).join('')}`; return `${e.move ? `<li class="leg" aria-label="เดินทาง ${e.move.min} นาที">${e.move.mode === 'walk' ? ic('walk', 17) : `<img src="${SPR.j9}" alt="">`}${e.move.mode === 'walk' ? 'เดิน' : 'รถ / รถไฟ'} ${e.move.min} นาที${e.move.cost ? `, คนละ ${baht(e.move.cost)}` : ''}</li>` : ''}<li class="stop" data-item="${x.id}"><button type="button" class="grip" aria-label="ลากเพื่อย้าย ${esc(e.p?.name || x.title)} หรือกดเพื่อเลือกที่ใหม่" data-grip="${x.id}">${ic('grip', 20)}</button>
+      ${e.p ? `<a href="#/place/${e.p.id}" class="stop-img" tabindex="-1" aria-hidden="true">${img(e.p.photo, 200, '', '', e.p.scene)}<b>${num}</b></a>` : `<span class="stop-img note">${ic(kind?.[1] || 'edit', 22)}</span>`}
+      <div><small><b class="when">${clock(e.time)}</b> ${e.p ? TYPES[e.p.types[0]].th : kind?.[0] || ''}</small><h4>${e.p ? `<a href="#/place/${e.p.id}">${esc(e.p.name)}</a>` : esc(x.title)}</h4><p>${e.cost ? baht(e.cost) : 'ฟรี'}${x.note ? ` <q>${esc(x.note)}</q>` : ''}</p>${extra}</div>
+      <button type="button" class="love" aria-pressed="${love.includes(S.user.name)}" aria-label="โหวตให้ ${esc(e.p?.name || x.title)}" data-act="love" data-id="${x.id}">${ic('heart', 18)}${love.length || ''}</button>${iconBtn('edit', 'แก้ไข', 'itemMenu', { id: x.id })}</li>`; };
   const slots = Object.entries(SLOTS).map(([s, [l]]) => `<section class="slot"><header><h3>${l}</h3><button type="button" class="add" data-act="addStop" data-slot="${s}">${ic('plus', 17)}เพิ่ม</button></header><ul data-drop="${i}:${s}">${sc.filter(e => e.slot === s).map(row).join('') || `<li class="hole">ยังว่าง ลากมาวางหรือกดเพิ่ม</li>`}</ul></section>`).join('');
   return { html: `<nav class="dstrip" aria-label="เลือกวัน">${t.days.map((x, j) => `<a href="#/trip/${t.id}/day/${j + 1}" data-day="${j}" ${j === i ? 'aria-current="page"' : ''}><b>${j + 1}</b>${fmt(addDays(t.start, j))}</a>`).join('')}</nav>` + binder(`
-      <header class="day-h"><button type="button" data-act="pickScene" aria-label="เปลี่ยนฉากของวันนี้">${live(d.scene, chars(t), `ฉาก${Pixel.SCENES[d.scene]?.th || ''}`)}</button><div><small>วันที่ ${n}, ${fmtDow(addDays(t.start, i))}</small><h2>${esc(d.title || 'ยังไม่ตั้งชื่อวัน')}</h2><p>${sc.length} ที่ เดินทางรวม ${mv} นาที ราว ${baht(sum)}</p>${btn('แก้ชื่อและที่พัก', 'editDay', { icon: 'edit', kind: 'soft sm' })}</div></header>${slots}`,
-      `<h2>เส้นทางวันนี้</h2><div class="map"></div><dl class="facts small">${d.stay ? `<div><dt>${ic('bed', 18)}ที่พัก</dt><dd>${esc(d.stay)}</dd></div>` : ''}${d.move ? `<div><dt>${ic('train', 18)}เดินทาง</dt><dd>${esc(d.move)}</dd></div>` : ''}</dl>
+      <header class="day-h"><div class="day-pic">${d.photo ? `<img class="scene" data-pic="${esc(d.photo)}" alt="รูปของวันนี้">` : live(d.scene, chars(t), `ฉาก${Pixel.SCENES[d.scene]?.th || ''}`)}<a class="ibtn solid" href="#/scene/${t.id}?day=${i}" aria-label="แต่งฉากของวันนี้" title="แต่งฉากของวันนี้">${ic('edit', 20)}</a></div><div><small>วันที่ ${n}, ${fmtDow(addDays(t.start, i))}</small><h2>${esc(d.title || 'ยังไม่ตั้งชื่อวัน')}</h2><p>${sc.length} ที่ เดินทางรวม ${mv} นาที ราว ${baht(sum)}</p>${btn('แก้ชื่อและที่พัก', 'editDay', { icon: 'edit', kind: 'soft sm' })}</div></header>${slots}`,
+      `<h2>เส้นทางวันนี้</h2><div class="map"></div><dl class="facts small">${d.stay || d.stayLoc ? `<div><dt>${ic('bed', 18)}ที่พัก</dt><dd><a class="loc" href="${esc(locUrl(d.stayLoc || d.stay))}" target="_blank" rel="noopener">${esc(d.stay || 'เปิดแผนที่')}</a></dd></div>` : ''}${d.move ? `<div><dt>${ic('train', 18)}เดินทาง</dt><dd>${esc(d.move)}</dd></div>` : ''}</dl>
       <h2>แนะนำสำหรับวันนี้</h2>${suggestBox(t, i)}`, 'day'),
     mount() { cur = { t, i }; mountMap($('.map'), pts.map((e, j) => pt(e.p, j + 1)), { route: true, onPick: id => { const s = $$('.stop').find(x => $(`a[href="#/place/${id}"]`, x)); s?.scrollIntoView({ block: 'center', behavior: 'smooth' }); s?.classList.add('flash'); setTimeout(() => s?.classList.remove('flash'), 1200); } }); } };
 }
@@ -159,22 +201,38 @@ Object.assign(ACT, {
   itemMenu(el) {
     const id = el.dataset.id, [s, n] = find(id), x = cur.t.days[cur.i][s][n], p = PLACE[x.pid];
     sheet(esc(p?.name || x.title), `<form class="form" data-submit="moveStop" data-id="${id}"><fieldset><legend>ย้ายไปวันที่</legend><div class="chips">${cur.t.days.map((_, i) => `<label class="chip"><input class="vh" type="radio" name="d" value="${i}" ${i === cur.i ? 'checked' : ''}>${i + 1}</label>`).join('')}</div></fieldset><fieldset><legend>ช่วง</legend><div class="radios three">${Object.entries(SLOTS).map(([k, [l]]) => `<label><input type="radio" name="slot" value="${k}" ${k === s ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
+      ${p ? '' : `<label class="fld"><span>ชื่อ</span><input name="title" required maxlength="80" value="${esc(x.title || '')}"></label>`}<div class="two"><label class="fld"><span>เวลา</span><input type="time" name="time" value="${x.time || ''}"></label><label class="fld"><span>ที่ไหน (ชื่อหรือลิงก์)</span><input name="loc" maxlength="300" value="${esc(x.loc || '')}"></label></div>${(x.files || []).length ? `<ul class="flist">${x.files.map(f => `<li><span>${esc(f.name)}</span>${iconBtn('trash', `ลบ ${f.name}`, 'delFile', { id, f: f.id })}</li>`).join('')}</ul>` : ''}${fileField}
       <label class="fld"><span>โน้ต</span><input name="note" maxlength="200" value="${esc(x.note || '')}" placeholder="เช่น จองโต๊ะไว้ 13:00"></label><div class="sheet-foot">${btn('เอาออก', 'delStop', { icon: 'trash', kind: 'ghost', data: { id } })}${p ? link('นำทาง', gmaps(p), { icon: 'nav', kind: 'ghost' }) : ''}${btn('บันทึก', '', { type: 'submit' })}</div></form>`);
   },
   delStop(el) { const [s, n] = find(el.dataset.id), l = cur.t.days[cur.i][s], [x] = l.splice(n, 1); closeSheet(); save(); render(true); toast('เอาออกจากแผนแล้ว', 'ok', () => { l.splice(n, 0, x); commit(); }); },
   addStop(el) {
     const slot = el.dataset.slot, inn = new Set(cur.t.days.flatMap(itemsOf).map(x => x.pid)), h = SLOTS[slot][1];
     const list = PLACES.filter(p => p.city === cur.t.city && !inn.has(p.id)).sort((a, b) => (S.favs.includes(b.id) - S.favs.includes(a.id)) || ((h >= b.open && h < b.close) - (h >= a.open && h < a.close)) || b.rating - a.rating);
-    sheet(`เพิ่มช่วง${SLOTS[slot][0]}`, `${list.length ? `<ul class="idea-l pick">${list.map(p => `<li>${img(p.photo, 160)}<span><b>${esc(p.name)}</b>${TYPES[p.types[0]].th}, ${hourText(p)}${S.favs.includes(p.id) ? ', บันทึกไว้' : ''}</span>${iconBtn('plus', `เพิ่ม ${p.name}`, 'addPid', { id: p.id, slot }, 'line')}</li>`).join('')}</ul>` : `<p class="quiet">${CITIES[cur.t.city].own ? 'ยังไม่มีร้านแนะนำของเมืองนี้ พิมพ์เองด้านล่าง หรือหาจาก Google Maps' : 'ใส่ครบทุกที่ที่เรารู้จักในเมืองนี้แล้ว เพิ่มเองด้านล่างได้'}</p>`}
-      <form class="form own" data-submit="addOwn" data-slot="${slot}"><h3>เพิ่มกิจกรรมเอง</h3><div class="two"><label class="fld"><span>ชื่อ</span><input name="title" required maxlength="80" placeholder="เช่น ช้อปเมียงดง"></label><label class="fld"><span>ค่าใช้จ่ายต่อคน</span><input name="cost" inputmode="numeric" placeholder="0"></label></div><div class="acts">${btn('เพิ่มกิจกรรม', '', { type: 'submit', kind: 'soft' })}${link('หาจาก Google Maps', `#/gmaps?city=${cur.t.city}`, { icon: 'map', kind: 'ghost' })}</div></form>`);
+    const form = `<form class="form own" data-submit="addOwn" data-slot="${slot}"><fieldset><legend>ประเภท</legend><div class="radios four">${Object.entries(PLAN_KINDS).map(([k, [l, icon]], n) => `<label><input type="radio" name="kind" value="${k}" ${n ? '' : 'checked'}><span>${ic(icon, 18)}${l}</span></label>`).join('')}</div></fieldset><label class="fld"><span>เวลา</span><input type="time" name="time"></label><label class="fld"><span>กิจกรรม</span><input name="title" required maxlength="80" placeholder="เช่น เช็กอินโรงแรม"></label><label class="fld"><span>ที่ไหน (ชื่อหรือลิงก์ Google Maps)</span><input name="loc" maxlength="300"></label><div class="two"><label class="fld"><span>ค่าใช้จ่ายต่อคน</span><input name="cost" inputmode="numeric" placeholder="0"></label><label class="fld"><span>โน้ต</span><input name="note" maxlength="200"></label></div>${fileField}<div class="acts">${btn('เพิ่มกิจกรรม', '', { type: 'submit', kind: 'soft' })}${link('หาจาก Google Maps', `#/gmaps?city=${cur.t.city}`, { icon: 'map', kind: 'ghost' })}</div></form>`;
+    const picks = list.length ? `<h3 class="or">หรือเลือกจากร้านในแอป</h3><ul class="idea-l pick">${list.map(p => `<li>${img(p.photo, 160)}<span><b>${esc(p.name)}</b>${TYPES[p.types[0]].th}, ${hourText(p)}${S.favs.includes(p.id) ? ', บันทึกไว้' : ''}</span>${iconBtn('plus', `เพิ่ม ${p.name}`, 'addPid', { id: p.id, slot }, 'line')}</li>`).join('')}</ul>` : '';
+    sheet(`เพิ่มช่วง${SLOTS[slot][0]}`, form + picks);
   },
   addPid(el) { cur.t.days[cur.i][el.dataset.slot].push({ id: uid(), pid: el.dataset.id, love: [] }); closeSheet(); commit(`เพิ่ม ${PLACE[el.dataset.id].name} แล้ว`); },
-  pickScene() { sheet('ฉากของวันนี้', `<div class="scenes">${Pixel.PICK().map(([k, s]) => `<button type="button" data-act="setScene" data-k="${k}" aria-pressed="${Pixel.best(cur.t.days[cur.i].scene) === k}"><img class="scene" src="${Pixel.scene(k, chars(cur.t))}" alt="">${s.th}</button>`).join('')}</div>`); },
-  setScene(el) { cur.t.days[cur.i].scene = el.dataset.k; closeSheet(); commit('เปลี่ยนฉากแล้ว'); },
-  editDay() { const d = cur.t.days[cur.i]; sheet(`วันที่ ${cur.i + 1}`, `<form class="form" data-submit="saveDay"><label class="fld"><span>ชื่อวัน</span><input name="title" maxlength="80" value="${esc(d.title)}"></label><label class="fld"><span>ที่พักคืนนี้</span><input name="stay" maxlength="200" value="${esc(d.stay)}" placeholder="ชื่อที่พักหรือที่อยู่"></label><label class="fld"><span>ไปยังไง</span><textarea name="move" rows="3" maxlength="300" placeholder="เช่น นั่ง AREX แล้วต่อสาย 3">${esc(d.move)}</textarea></label><div class="sheet-foot">${btn('บันทึก', '', { type: 'submit' })}</div></form>`); },
+  editDay() { const d = cur.t.days[cur.i]; sheet(`วันที่ ${cur.i + 1}`, `<form class="form" data-submit="saveDay"><label class="fld"><span>ชื่อวัน</span><input name="title" maxlength="80" value="${esc(d.title)}"></label><label class="fld"><span>ที่พักคืนนี้</span><input name="stay" maxlength="200" value="${esc(d.stay)}" placeholder="ชื่อที่พักหรือที่อยู่"></label><label class="fld"><span>ลิงก์ Google Maps ที่พัก</span><input name="stayLoc" maxlength="500" inputmode="url" value="${esc(d.stayLoc || '')}" placeholder="วางลิงก์ตรงนี้"></label><label class="fld"><span>ไปยังไง</span><textarea name="move" rows="3" maxlength="300" placeholder="เช่น นั่ง AREX แล้วต่อสาย 3">${esc(d.move)}</textarea></label><div class="sheet-foot">${btn('บันทึก', '', { type: 'submit' })}</div></form>`); },
 });
-SUBMIT.moveStop = f => { const { d, slot, note } = formData(f), id = f.dataset.id, [s, n] = find(id), x = cur.t.days[cur.i][s][n]; x.note = note.trim(); const mv = +d !== cur.i || slot !== s; if (mv) moveItem(id, +d, slot); closeSheet(); commit(mv ? `ย้ายไปวันที่ ${+d + 1} ช่วง${SLOTS[slot][0]}แล้ว` : 'บันทึกแล้ว'); };
-SUBMIT.addOwn = f => { const { title, cost } = formData(f); if (!title.trim()) return; cur.t.days[cur.i][f.dataset.slot].push({ id: uid(), title: title.trim(), cost: finite(cost, 0, 0, 1e6), love: [] }); closeSheet(); commit('เพิ่มกิจกรรมแล้ว'); };
+SUBMIT.moveStop = async f => {
+  const { d, slot: picked, note, time, loc, title } = formData(f), id = f.dataset.id, files = await keepFiles(f.elements.files), [s, n] = find(id), x = cur.t.days[cur.i][s][n];
+  const slot = time && time !== (x.time || '') ? slotOf(time) : picked;
+  Object.assign(x, { note: note.trim(), time, loc: loc.trim() }); if (title?.trim()) x.title = title.trim(); if (files.length) x.files = [...(x.files || []), ...files];
+  const mv = +d !== cur.i || slot !== s; if (mv) moveItem(id, +d, slot); placeByTime(cur.t, cur.t.days[+d], slot, x); closeSheet(); commit(mv ? `ย้ายไปวันที่ ${+d + 1} ช่วง${SLOTS[slot][0]}แล้ว` : 'บันทึกแล้ว');
+};
+ACT.delFile = el => { const [s, n] = find(el.dataset.id), x = cur.t.days[cur.i][s][n]; x.files = x.files.filter(f => f.id !== el.dataset.f); el.closest('li').remove(); save(); render(true); };
+ACT.openFile = async el => {
+  const u = await Pics.url(el.dataset.id).catch(() => null); if (!u) return toast('ไม่พบไฟล์นี้ในเครื่อง', 'bad');
+  const name = el.dataset.name, pdf = /\.pdf$/i.test(name);
+  sheet(esc(name), `<div class="form">${pdf ? '' : `<img class="framed fprev" src="${u}" alt="${esc(name)}">`}<div class="acts"><a class="btn" href="${u}" download="${esc(name)}">${ic('download', 19)}<span>ดาวน์โหลด</span></a>${pdf ? `<a class="btn ghost" href="${u}" target="_blank" rel="noopener"><span>เปิดดู</span></a>` : ''}</div></div>`);
+};
+SUBMIT.addOwn = async f => {
+  const { title, cost, kind, time, loc, note } = formData(f); if (!title.trim()) return;
+  const files = await keepFiles(f.elements.files), d = cur.t.days[cur.i], slot = time ? slotOf(time) : f.dataset.slot;
+  const x = { id: uid(), title: title.trim(), cost: finite(cost, 0, 0, 1e6), love: [], kind, time, loc: loc.trim(), note: note.trim(), files };
+  d[slot].push(x); placeByTime(cur.t, d, slot, x); closeSheet(); commit('เพิ่มกิจกรรมแล้ว');
+};
 SUBMIT.saveDay = f => { Object.assign(cur.t.days[cur.i], formData(f)); closeSheet(); commit('บันทึกแล้ว'); };
 
 /** ลากวางด้วย pointer events: ใช้ได้ทั้งเมาส์และนิ้ว ข้ามช่วงและข้ามวันได้ */
@@ -244,11 +302,15 @@ ACT.delCheck = el => { const t = trip(el.dataset.t); t.check = t.check.filter(c 
 
 // ---------- เพื่อนร่วมทริป ----------
 const ROLE = { owner: 'เจ้าของทริป', edit: 'แก้แผนได้', view: 'ดูอย่างเดียว' };
+/** คนที่บันทึกไว้ในห้องแต่งตัวแต่ยังไม่อยู่ในทริปนี้ */
+const matesLeft = t => crewAll().filter(m => !m.me && !t.members.some(x => x.name === m.name));
+const addMember = (t, m) => { t.members.push({ name: m.name, role: 'edit', char: m.char }); t.travelers = Math.max(t.travelers, t.members.length); commit(`เพิ่ม ${m.name} แล้ว`); };
+ACT.mateIn = el => { const m = crewAll().find(x => x.key === el.dataset.k); if (m) addMember(trip(el.dataset.t), m); };
 function tripPeople(t) {
-  return { html: `<div class="people"><div class="crew">${t.members.map((m, i) => `<figure><img class="pix" src="${Pixel.charUrl(m.char)}" alt=""><figcaption><b>${esc(m.name)}</b><small>${ROLE[m.role]}</small></figcaption>${m.role === 'owner' ? `<a class="btn ghost sm" href="#/dress"><span>แต่งตัว</span></a>` : `<div class="acts">${link('แต่งตัว', `#/dress?who=${encodeURIComponent(m.name)}`, { kind: 'ghost sm' })}${iconBtn('trash', `เอา ${m.name} ออก`, 'delMate', { t: t.id, i })}</div>`}</figure>`).join('')}</div>
-    <div class="paper-card"><h2>ชวนเพื่อน</h2><form class="inline" data-submit="addMate" data-t="${t.id}"><input name="v" required maxlength="24" placeholder="ชื่อเพื่อน" aria-label="ชื่อเพื่อน">${btn('เพิ่มเพื่อน', '', { icon: 'plus', type: 'submit' })}</form><p>ส่งลิงก์ให้เพื่อนเปิดแล้วเพิ่มสำเนาแผนนี้เข้าแอปของตัวเองได้ แผนที่แก้ทีหลังต้องส่งลิงก์ใหม่</p>${btn('แชร์ทริป', 'shareTrip', { icon: 'link', kind: 'soft', data: { id: t.id } })}</div></div>` };
+  return { html: `<div class="people"><div class="crew">${t.members.map((m, i) => `<figure><img class="pix" src="${Pixel.charUrl(m.char)}" alt=""><figcaption><b>${esc(m.name)}</b><small>${ROLE[m.role]}</small></figcaption>${m.role === 'owner' ? `<a class="btn ghost sm" href="#/dress?t=${t.id}"><span>แต่งตัว</span></a>` : `<div class="acts">${link('แต่งตัว', `#/dress?who=${encodeURIComponent(m.name)}&t=${t.id}`, { kind: 'ghost sm' })}${iconBtn('trash', `เอา ${m.name} ออก`, 'delMate', { t: t.id, i })}</div>`}</figure>`).join('')}</div>
+    <div class="paper-card"><h2>ชวนเพื่อน</h2>${matesLeft(t).length ? `<p>แตะคนที่บันทึกไว้เพื่อเพิ่มเข้าทริป</p><div class="chips whos">${matesLeft(t).map(m => chip(esc(m.name), false, 'mateIn', { t: t.id, k: m.key }, `<img src="${Pixel.faceUrl(m.char)}" alt="">`)).join('')}</div>` : ''}<form class="inline" data-submit="addMate" data-t="${t.id}"><input name="v" required maxlength="24" placeholder="ชื่อเพื่อน" aria-label="ชื่อเพื่อน">${btn('เพิ่มเพื่อน', '', { icon: 'plus', type: 'submit' })}</form><p>ส่งลิงก์ให้เพื่อนเปิดแล้วเพิ่มสำเนาแผนนี้เข้าแอปของตัวเองได้ แผนที่แก้ทีหลังต้องส่งลิงก์ใหม่</p>${btn('แชร์ทริป', 'shareTrip', { icon: 'link', kind: 'soft', data: { id: t.id } })}</div></div>` };
 }
-SUBMIT.addMate = f => { const v = formData(f).v.trim(), t = trip(f.dataset.t); if (!v) return; t.members.push({ name: v, role: 'edit', char: randomLook({ sp: Math.random() < .5 ? 'i2' : 'i7' }) }); t.travelers = Math.max(t.travelers, t.members.length); commit(`เพิ่ม ${v} แล้ว`); };
+SUBMIT.addMate = f => { const v = formData(f).v.trim(), t = trip(f.dataset.t); if (!v) return; if (t.members.some(m => m.name === v)) return toast(`${v} อยู่ในทริปนี้แล้ว`, 'bad'); addMember(t, crewAll().find(m => !m.me && m.name === v) || newMate(v, 'friend', randomLook({ sp: Math.random() < .5 ? 'i2' : 'i7' }))); };
 ACT.delMate = el => { const m = trip(el.dataset.t).members, i = +el.dataset.i, [x] = m.splice(i, 1); save(); render(true); toast(`เอา ${x.name} ออกแล้ว`, 'ok', () => { m.splice(i, 0, x); commit(); }); };
 ACT.shareTrip = async el => { const t = trip(el.dataset.id), url = `${location.href.split('#')[0]}#/join/${pack(t)}`; if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: t.name, url }); } catch { /* ผู้ใช้ปิดเอง */ } return; } try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์ทริปแล้ว'); } catch { sheet('ลิงก์ทริป', `<p>คัดลอกลิงก์นี้ส่งให้เพื่อน</p><textarea class="copybox" readonly rows="5" onfocus="this.select()">${esc(url)}</textarea>`); } };
 VIEWS.join = data => { const t = data && unpack(data); if (!t) return { title: 'ลิงก์ทริป', html: empty('cloud', 'เปิดลิงก์ทริปนี้ไม่ได้', 'ลิงก์อาจถูกตัดไม่ครบ ขอให้เพื่อนส่งมาใหม่อีกครั้ง', link('กลับหน้าแรก', '#/home')) }; joining = t;

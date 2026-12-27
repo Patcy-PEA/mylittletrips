@@ -25,7 +25,7 @@ function save() {
   catch { toast('พื้นที่เก็บในเครื่องเต็ม ลบโพลารอยด์หรือหน้าไดอารี่เก่าก่อน แล้วบันทึกอีกครั้ง', 'bad'); return false; }
 }
 const SLOTS = { am: ['เช้า', 9], pm: ['บ่าย', 13], eve: ['เย็น', 18] };
-const emptyDay = () => ({ title: '', scene: '', stay: '', move: '', am: [], pm: [], eve: [] });
+const emptyDay = () => ({ title: '', scene: '', stay: '', stayLoc: '', move: '', am: [], pm: [], eve: [] });
 const km = (a, b) => { const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return Math.hypot(x, y) * 6371; };
 const hop = (a, b) => {
   const d = km(a, b), transit = COUNTRIES[CITIES[b.city].country].transit;
@@ -95,13 +95,14 @@ function makeTrip(o) {
   return t;
 }
 /** วันหนึ่งวันแบบมีเวลา ค่าใช้จ่าย และการเดินทางระหว่างจุด */
+const hourOf = time => +time.slice(0, 2) + +time.slice(3, 5) / 60;
 function schedule(t, d) {
   let prev = null, h = 0; const out = [];
   for (const [slot, [, start]] of Object.entries(SLOTS)) {
     h = Math.max(h, start);
     for (const it of d[slot]) {
       const p = PLACE[it.pid], move = prev && p ? hop(prev, p) : null;
-      if (move) h += move.min / 60;
+      if (it.time) h = hourOf(it.time); else if (move) h += move.min / 60;
       out.push({ it, p, slot, time: h, move, cost: (p ? p.cost : +it.cost || 0) * t.travelers });
       h += (p ? TYPES[p.types[0]].dur : 60) / 60; if (p) prev = p;
     }
@@ -129,10 +130,10 @@ function safeTrip(r) {
   if (!r || !Object.hasOwn(CITIES, r.city) || !dt(r.start) || !dt(r.end)) return null;
   const n = diffDays(r.start, r.end) + 1; if (n < 1 || n > 14) return null;
   arr(r.gp).slice(0, 60).forEach(registerG);
-  const item = x => x && ({ id: uid(), love: [], note: str(x.note, 300), ...(Object.hasOwn(PLACE, x.pid) ? { pid: x.pid } : { title: str(x.title) || 'กิจกรรม', cost: finite(x.cost, 0, 0, 1e6) }) });
+  const item = x => x && ({ id: uid(), love: [], note: str(x.note, 300), loc: str(x.loc, 300), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : '', kind: ['sight', 'eat', 'hotel', 'move'].includes(x.kind) ? x.kind : '', ...(Object.hasOwn(PLACE, x.pid) ? { pid: x.pid } : { title: str(x.title) || 'กิจกรรม', cost: finite(x.cost, 0, 0, 1e6) }) });
   return { id: uid(), oid: /^[\w-]{3,20}$/.test(r.oid) ? r.oid : uid(), moments: safeMo(r.moments, r), name: str(r.name, 60) || 'ทริปจากเพื่อน', city: r.city, start: r.start, end: r.end, travelers: finite(r.travelers, 2, 1, 20), with: Object.hasOwn(WITH, r.with) ? r.with : 'friends', budget: finite(r.budget, 0, 0, 1e8), prefs: arr(r.prefs).filter(p => Object.hasOwn(STYLES, p)),
     members: arr(r.members).slice(0, 12).map(m => ({ name: str(m?.name, 24) || 'เพื่อน', char: Pixel.clean(m?.char), role: 'edit' })), bookings: [], spend: [], check: makeChecklist(r.city),
-    days: Array.from({ length: n }, (_, i) => { const d = arr(r.days)[i] || {}; return { title: str(d.title), scene: Object.hasOwn(Pixel.SCENES, d.scene) ? d.scene : 'cafe', stay: str(d.stay, 200), move: str(d.move, 300), am: arr(d.am).slice(0, 12).map(item).filter(Boolean), pm: arr(d.pm).slice(0, 12).map(item).filter(Boolean), eve: arr(d.eve).slice(0, 12).map(item).filter(Boolean) }; }) };
+    days: Array.from({ length: n }, (_, i) => { const d = arr(r.days)[i] || {}; return { title: str(d.title), scene: Object.hasOwn(Pixel.SCENES, d.scene) ? d.scene : 'cafe', stay: str(d.stay, 200), stayLoc: str(d.stayLoc, 500), move: str(d.move, 300), am: arr(d.am).slice(0, 12).map(item).filter(Boolean), pm: arr(d.pm).slice(0, 12).map(item).filter(Boolean), eve: arr(d.eve).slice(0, 12).map(item).filter(Boolean) }; }) };
 }
 const pack = t => { const { name, city, start, end, travelers, budget, prefs, members, days } = t; const gp = [...new Set(days.flatMap(itemsOf).map(x => x.pid))].map(i => PLACE[i]).filter(p => p?.g).map(safeG), s = JSON.stringify({ oid: t.oid || t.id, name, city, start, end, travelers, with: t.with, budget, prefs, members, days, gp, own: CITIES[city].own ? safeCity(CITIES[city]) : undefined, moments: packMo(t) }); return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unpack = s => { try { return safeTrip(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))))); } catch { return null; } };
@@ -186,10 +187,10 @@ function walkway(t) {
 }
 
 // ---------- Toast + Sheet ----------
-function toast(msg, kind = 'ok', undo) {
-  $('#toasts').innerHTML = `<div class="toast ${kind}">${ic(kind === 'bad' ? 'x' : 'check', 20)}<span>${esc(msg)}</span>${undo ? '<button type="button">เลิกทำ</button>' : ''}</div>`;
+function toast(msg, kind = 'ok', undo, label = 'เลิกทำ') {
+  $('#toasts').innerHTML = `<div class="toast ${kind}">${ic(kind === 'bad' ? 'x' : 'check', 20)}<span>${esc(msg)}</span>${undo ? `<button type="button">${label}</button>` : ''}</div>`;
   clearTimeout(toast.t); toast.t = setTimeout(() => $('#toasts').innerHTML = '', undo ? 7000 : 4200);
-  if (undo) $('#toasts button').onclick = () => { undo(); $('#toasts').innerHTML = ''; };
+  if (undo) $('#toasts button').onclick = () => { $('#toasts').innerHTML = ''; undo(); };
 }
 const dlg = () => $('#sheet');
 function sheet(title, body, cls = '') {

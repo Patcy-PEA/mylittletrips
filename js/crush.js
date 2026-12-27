@@ -61,7 +61,7 @@ const Crush = (() => {
 const KINDS = [['g12', 'หัวใจ', '#F9DAE1'], ['g34', 'ดาว', '#F8E5A6'], ['j3', 'เครื่องบิน', '#CADDF0'], ['h0', 'ชานมไข่มุก', '#EBD8CD'], ['g66', 'โคลเวอร์', '#CFE3C2'], ['g47', 'กล้อง', '#DCD0F0']];
 const POWER = { h: ' กวาดแถวนอน', v: ' กวาดแถวตั้ง', b: ' ระเบิดรอบตัว' }, crushName = x => x.k === Crush.RAIN ? 'สายรุ้ง' : KINDS[x.k][1] + (POWER[x.s] || '');
 let CR, crushT;
-const crushView = () => ({ title: 'เรียงของเที่ยว', back: '#/play', html: `<div class="game"><header class="split"><h1>เรียงของเที่ยว</h1>${purse()}</header>
+const crushView = () => ({ title: 'เรียงของเที่ยว', back: '#/play', html: `<div class="game"><header class="split"><h1>เรียงของเที่ยว</h1><span class="gtools">${sndBtn()}${purse()}</span></header>
   <div class="hud"><span>ด่าน <b id="k-n"></b></span><ul id="k-w" aria-label="ของที่ต้องเก็บ"></ul><span>เหลือ <b id="k-m"></b> ตา</span></div>
   <div class="gamebox crushbox"><div id="k-b" class="crush" role="group" aria-label="กระดาน ใช้ลูกศรเลื่อน กด Enter เลือก แล้วกดลูกศรเพื่อสลับ"></div><div class="gover" id="k-o" hidden></div></div>
   <p class="hint">ปัดหรือแตะสองชิ้นที่ติดกันเพื่อสลับ เรียง 4 ชิ้นได้ตัวกวาดแถว รูป L หรือ T ได้ตัวระเบิด เรียง 5 ชิ้นได้สายรุ้ง</p><p id="k-say" class="sr" role="status"></p></div>`, mount: crushNew });
@@ -114,19 +114,19 @@ function crushStep(i, dx, dy) { const c = Crush.col(i) + dx, r = Crush.row(i) + 
 async function crushSwap(i, j) {
   const g = CR, rest = ms => new Promise(r => setTimeout(r, S.user.still ? 80 : ms)), gone = () => g !== CR || !g.box.isConnected; if (g.busy || g.moves < 1) return;
   g.busy = true; crushSel(-1); crushTip(); const ok = Crush.legal(g.b, i, j), magic = Crush.magic(g.b[i], g.b[j]); g.foc = j;
-  g.b = Crush.swapped(g.b, i, j); crushPaint(); await rest(190); if (gone()) return;
-  if (!ok) { g.b = Crush.swapped(g.b, i, j); g.foc = i; crushPaint(); $('#k-say').textContent = 'สลับแล้วยังไม่เรียงกัน 3 ชิ้น'; await rest(190); g.busy = false; return; }
+  sfx('tap'); g.b = Crush.swapped(g.b, i, j); crushPaint(); await rest(190); if (gone()) return;
+  if (!ok) { sfx('bad'); g.b = Crush.swapped(g.b, i, j); g.foc = i; crushPaint(); $('#k-say').textContent = 'สลับแล้วยังไม่เรียงกัน 3 ชิ้น'; await rest(190); g.busy = false; return; }
   g.moves--; crushHud(); let f = magic ? Crush.fuse(g.b, i, j) : Crush.clear(g.b, [i, j]), chain = 0, sum = 0;
   while (f.gone.size) {
-    chain++; sum += f.gone.size;
+    chain++; sum += f.gone.size; sfx('pop', Math.min(chain - 1, 8) * 2);
     f.gone.forEach(n => {
       const x = g.b[n], e = crushEl(n); if (x.k in g.left) g.left[x.k] = Math.max(0, g.left[x.k] - 1); e.classList.add('pop');
       if (x.s === 'h' || x.s === 'v') g.box.insertAdjacentHTML('beforeend', `<span class="beam ${x.s}" style="--r:${Crush.row(n)};--c:${Crush.col(n)}"></span>`);
     });
-    if (chain > 1) g.box.insertAdjacentHTML('beforeend', `<b class="combo">ต่อกัน ${chain} รอบ</b>`);
+    if (chain > 1) g.box.insertAdjacentHTML('beforeend', `<b class="ccombo">ต่อกัน ${chain} รอบ</b>`);
     crushHud(); await rest(230); if (gone()) return;
     const d = Crush.fall(g.b.map((x, n) => f.make.get(n) || (f.gone.has(n) ? null : x)), g.L.kinds); g.b = d.b; crushPaint(d.from);
-    await rest(330); if (gone()) return; $$('.beam, .combo', g.box).forEach(e => e.remove()); f = Crush.clear(g.b);
+    await rest(330); if (gone()) return; $$('.beam, .ccombo', g.box).forEach(e => e.remove()); f = Crush.clear(g.b);
   }
   const need = Object.entries(g.left).filter(([, n]) => n > 0); $('#k-say').textContent = `เก็บได้ ${sum} ชิ้น เหลือ ${g.moves} ตา`;
   if (!need.length || !g.moves) return crushEnd(need);
@@ -135,6 +135,7 @@ async function crushSwap(i, j) {
 }
 function crushEnd(need) {
   clearTimeout(crushT); const win = !need.length, n = 5 + Math.min(10, CR.moves);
+  sfx(win ? 'win' : 'lose');
   if (win) { G().hearts += n; G().lv = CR.n + 1; save(); $('.game .purse').outerHTML = purse(); }
   $('#k-o').innerHTML = `<div class="paper-card"><img class="endchar" src="${Pixel.charUrl(S.user.char)}" alt="">${win ? `<h2>ผ่านด่าน ${CR.n} แล้ว</h2><p class="win"><img src="${SPR.g12}" alt="">ได้หัวใจ ${n} ดวง</p><p>${CR.moves ? `เหลืออีก ${CR.moves} ตา เลยได้หัวใจเพิ่ม` : 'ครบพอดีในตาสุดท้าย'}</p>` : `<h2>ตาหมดแล้ว</h2><p>ขาดอีก ${need.map(([k, x]) => `${KINDS[k][1]} ${x}`).join(' ')}</p>`}<div class="acts">${btn(win ? 'ด่านต่อไป' : 'ลองอีกครั้ง', 'crushGo')}${link('ไปแต่งตัว', '#/dress', { kind: 'soft' })}</div></div>`;
   $('#k-o').hidden = false; $('#k-o .btn').focus({ preventScroll: true });

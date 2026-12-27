@@ -1,6 +1,7 @@
 /* หน้า Home, Explore, Place, Food & Cafe, Photo Spots */
 const VIEWS = {}, ACT = {};
 const byPop = (a, b) => b.reviews * b.rating - a.reviews * a.rating;
+const isTH = p => +(CITIES[p.city].country === 'TH');
 const has = (...t) => p => p.types.some(x => t.includes(x));
 
 VIEWS.home = () => {
@@ -14,58 +15,69 @@ VIEWS.home = () => {
   return { title: 'Home', html: `
   ${installCard()}
   <section class="hero"><div class="hero-l"><p class="hi"><img class="pix" src="${Pixel.faceUrl(S.user.char)}" width="52" height="52" alt="">${hi} ${esc(S.user.name)}</p>
-    <h1>วันหยุดนี้ อยากตื่นที่เมืองไหน</h1>
-    <form class="search" data-submit="search" role="search">${ic('search')}<input name="q" type="search" placeholder="เมือง คาเฟ่ หรือเมนู" aria-label="ค้นหาเมือง คาเฟ่ หรือเมนู"><button class="btn" type="submit"><span>ค้นหา</span></button></form>
-    <nav class="cats" aria-label="หมวดร้าน">${['cafe', 'bakery', 'brunch', 'restaurant', 'local', 'coffee', 'hidden', 'photo'].map(k => `<a href="#/explore?type=${k}"><span>${pix(TYPES[k].pix, 36)}</span>${TYPES[k].th}</a>`).join('')}</nav></div>
+    <h1>วันหยุดนี้ อยากตื่นที่เมืองไหน</h1></div>
     <div class="hero-r">${hero}</div></section>
   ${t ? walkway(t) : ''}
+  ${eatHome()}
   ${dashboard()}
+  ${section('โพลารอยด์ล่าสุด', S.polas.length ? `<div class="rail polas">${S.polas.slice(0, 6).map((p, i) => `<a class="pola" href="#/memories?tab=polas" style="--r:${[-3, 2, -1.5, 3, -2, 1.5][i]}deg">${polaImg(p, ' loading="lazy"')}<b>${esc(p.cap || (p.date ? fmt(p.date) : ''))}</b></a>`).join('')}${S.polas.length > 6 ? `<a class="pmore" href="#/memories?tab=polas">+${S.polas.length - 6}<span>ดูทั้งหมด</span></a>` : ''}</div>` : `<div class="paper-card near-c"><p>ยังไม่มีโพลารอยด์ ทำใบแรกแล้วจะมาโชว์ตรงนี้</p>${link('ทำโพลารอยด์', '#/polaroid', { icon: 'plus', kind: 'soft' })}</div>`, ['ดูทั้งหมด', '#/memories?tab=polas'])}
   ${section('คาเฟ่ใกล้ฉัน', `<div id="near">${nearBox()}</div>`, ['คาเฟ่ทั้งหมด', '#/explore?type=cafe'])}
-  ${section('ระหว่างรอทริป', playCards(), ['มุมเล่น', '#/play'])}
-  ${section('โพลารอยด์ล่าสุด', S.polas.length ? `<div class="rail polas">${S.polas.slice(0, 6).map((p, i) => polaroid(p.url, p.cap || fmt(p.date), '#/memories?tab=polas', [-3, 2, -1.5, 3, -2, 1.5][i])).join('')}</div>` : `<div class="paper-card near-c"><p>ยังไม่มีโพลารอยด์ ทำใบแรกแล้วจะมาโชว์ตรงนี้</p>${link('ทำโพลารอยด์', '#/polaroid', { icon: 'plus', kind: 'soft' })}</div>`, ['ดูทั้งหมด', '#/memories?tab=polas'])}` };
+  ${section('ที่ที่ฉันติดหัวใจไว้', S.favs.some(id => PLACE[id]) ? `<div class="rail minis hearts">${S.favs.filter(id => PLACE[id]).reverse().map(id => placeMini(PLACE[id])).join('')}</div>` : `<div class="paper-card near-c"><p>กดหัวใจที่ร้านไหน ร้านนั้นจะมาอยู่ตรงนี้</p>${link('ไปหาร้าน', '#/explore', { icon: 'heart', kind: 'soft' })}</div>`)}
+  ${section('ระหว่างรอทริป', playCards(), ['มุมเล่น', '#/play'])}` };
 };
 
 // ---------- Explore ----------
 let F = {};
-const F0 = () => ({ q: '', city: '', type: '', price: '', rating: '', style: '', open: '', sort: 'pop', view: 'list' });
+const F0 = () => ({ q: '', city: '', type: '', price: '', rating: '', style: '', open: '', sort: 'near', view: 'list' });
+let exPos = null; // ตำแหน่งของฉัน ใช้ตอนเรียงแบบใกล้ฉัน
+const askPos = (ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { exPos = { lat: p.coords.latitude, lng: p.coords.longitude }; ok(); }, no, { timeout: 10000, maximumAge: 300000 }) : no();
 function results() {
   const q = F.q.trim().toLowerCase();
   return PLACES.filter(p => (!F.city || p.city === F.city) && (!F.type || p.types.includes(F.type)) && (!F.price || p.price <= +F.price) && (!F.rating || p.rating >= +F.rating) && (!F.style || p.styles.includes(F.style)) && (!F.open || isOpen(p))
     && (!q || [p.name, p.addr, p.blurb, CITIES[p.city].name, CITIES[p.city].th, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q)))
-    .sort({ pop: byPop, rating: (a, b) => b.rating - a.rating, cheap: (a, b) => a.cost - b.cost }[F.sort] || byPop);
+    .sort(F.sort === 'near' ? (a, b) => (exPos ? nearBand(km(exPos, a)) - nearBand(km(exPos, b)) : 0) || isTH(b) - isTH(a) || (exPos ? nearRank({ d: km(exPos, a), rating: a.rating }, { d: km(exPos, b), rating: b.rating }) : byPop(a, b)) : { rating: (a, b) => b.rating - a.rating, cheap: (a, b) => a.cost - b.cost }[F.sort] || byPop);
 }
 const filterBody = () => {
   const g = (title, key, opts) => `<fieldset><legend>${title}</legend><div class="chips">${Object.entries(opts).map(([v, l]) => chip(l, F[key] === v, 'setF', { k: key, v })).join('')}</div></fieldset>`;
   return g('เมือง', 'city', Object.fromEntries(READY.map(([k, c]) => [k, c.th]))) + g('ราคาไม่เกิน', 'price', { 1: '฿', 2: '฿฿', 3: '฿฿฿', 4: '฿฿฿฿' }) + g('คะแนนขั้นต่ำ', 'rating', { '4.5': '4.5 ขึ้นไป', '4.7': '4.7 ขึ้นไป' }) + g('สไตล์', 'style', STYLES) + g('เวลา', 'open', { 1: 'เปิดอยู่ตอนนี้' });
 };
+const exQuery = () => { const d = F0(), q = new URLSearchParams(Object.entries(F).filter(([k, v]) => v !== d[k])).toString(); return q ? `?${q}` : ''; };
 const activeF = () => ['city', 'price', 'rating', 'style', 'open'].filter(k => F[k]).length;
 VIEWS.explore = (_, q) => {
   F = { ...F0(), ...Object.fromEntries(Object.entries(q).filter(([k]) => k in F0())) };
   return { title: 'Explore', html: `<div class="explore"><aside class="filters" aria-label="ตัวกรอง"><div id="f-side">${filterBody()}</div>${btn('ล้างตัวกรอง', 'clearF', { kind: 'ghost' })}</aside>
-    <div><h1 id="ex-title"></h1><form class="search" data-submit="noop" role="search">${ic('search')}<input id="ex-q" type="search" value="${esc(F.q)}" placeholder="ชื่อร้าน ย่าน หรือเมนู" aria-label="ค้นหาสถานที่"></form>
-    <div class="chips scroll" id="ex-types"></div><a class="gbar" href="#/gmaps"><img src="${SPR.j74}" alt=""><span><b>หาร้านจริงจาก Google Maps</b>วางลิงก์ร้านที่ชอบ แล้วเพิ่มลงทริปได้เลย</span>${ic('right', 20)}</a>
+    <div><h1 id="ex-title"></h1><form class="search" data-submit="search" role="search">${ic('search')}<input id="ex-q" name="q" type="search" value="${esc(F.q)}" placeholder="เมือง คาเฟ่ หรือเมนู" aria-label="ค้นหาเมือง คาเฟ่ หรือเมนู"><button class="btn" type="submit"><span>ค้นหา</span></button></form>
+    <div class="cats" id="ex-types" role="group" aria-label="หมวดร้าน"></div><div id="near">${nearBox()}</div><div id="ex-fav">${exFav()}</div><a class="gbar" href="#/gmaps"><img src="${SPR.j74}" alt=""><span><b>หาร้านจริงจาก Google Maps</b>วางลิงก์ร้านที่ชอบ แล้วเพิ่มลงทริปได้เลย</span>${ic('right', 20)}</a>
+    <nav class="guides" aria-label="คู่มือ"><a href="#/food">${pix('bowl', 32)}<span>Food & Cafe guide</span></a><a href="#/photo">${pix('camera', 32)}<span>Photo spot guide</span></a></nav>
     <div class="ex-bar"><p id="ex-n" aria-live="polite"></p><button class="btn ghost only-m" type="button" data-act="openFilters">${ic('filter', 19)}<span>ตัวกรอง<b id="f-n"></b></span></button>
-      <label class="sel"><span class="vh">เรียงตาม</span><select id="ex-sort"><option value="pop">ยอดนิยม</option><option value="rating">คะแนนสูงสุด</option><option value="cheap">ราคาถูกก่อน</option></select></label>
+      <label class="sel"><span class="vh">เรียงตาม</span><select id="ex-sort"><option value="near">ใกล้ฉัน</option><option value="pop">ยอดนิยม</option><option value="rating">คะแนนสูงสุด</option><option value="cheap">ราคาถูกก่อน</option></select></label>
       ${iconBtn('map', 'สลับแผนที่กับรายการ', 'toggleMap', {}, 'line')}</div>
     <div id="ex-out"></div></div></div>`, mount() {
     $('#ex-sort').value = F.sort;
     $('#ex-q').oninput = e => { F.q = e.target.value; paint(false); };
-    $('#ex-sort').onchange = e => { F.sort = e.target.value; paint(); };
-    paint();
+    $('#ex-sort').onchange = e => {
+      F.sort = e.target.value; if (F.sort !== 'near' || exPos) return paint();
+      askPos(() => paint(), () => { toast('หาตำแหน่งไม่ได้ เรียงตามความนิยมแทน'); paint(); });
+    };
+    paint(!hist.back);
+    if (F.sort === 'near' && !exPos) askPos(() => paint(false), () => {});
   } };
 };
+/** แถวที่กดหัวใจไว้ บนหน้า Explore */
+const exFav = () => { const l = S.favs.filter(id => PLACE[id]).reverse(); return l.length ? `<h2 class="fav-h">ที่ฉันติดหัวใจไว้</h2><div class="rail favline">${l.map(id => `<a href="#/place/${id}">${img(PLACE[id].photo, 160, '', '', PLACE[id].scene)}<b>${esc(PLACE[id].name)}</b></a>`).join('')}</div>` : ''; };
 const STEP = 12;
 let paintT, shown = STEP;
 function paint(wait = true) {
   shown = STEP;
   const out = $('#ex-out'); if (!out) return;
   const list = results();
+  history.replaceState(history.state, '', `#/explore${exQuery()}`); // จำตัวกรองไว้ในลิงก์ ย้อนกลับมาแล้วยังอยู่
   $('#ex-title').innerHTML = F.city ? `เที่ยว${esc(CITIES[F.city].th)}` : '<span class="nb">หาที่กิน</span> <span class="nb">ที่นั่ง</span> <span class="nb">ที่ถ่ายรูป</span>';
-  $('#ex-types').innerHTML = chip('ทั้งหมด', !F.type, 'setF', { k: 'type', v: '' }) + Object.entries(TYPES).map(([k, t]) => chip(t.th, F.type === k, 'setF', { k: 'type', v: k }, pix(t.pix, 20))).join('');
+  $('#ex-types').innerHTML = ['cafe', 'bakery', 'brunch', 'restaurant', 'local', 'coffee', 'hidden', 'photo', 'sight', 'workshop'].map(k => `<button type="button" data-act="setF" data-k="type" data-v="${k}" aria-pressed="${F.type === k}"><span>${pix(TYPES[k].pix, 36)}</span>${TYPES[k].th}</button>`).join(''); // กดซ้ำ = ดูทั้งหมด
   $('#f-side').innerHTML = filterBody(); if ($('#f-sheet')) $('#f-sheet').innerHTML = filterBody();
   $('#f-n').textContent = activeF() ? ` ${activeF()}` : '';
   $('#ex-n').textContent = `เจอ ${list.length} ที่`;
-  clearTimeout(paintT); clearMaps();
+  clearTimeout(paintT); clearMaps(); nearSync();
   const show = () => {
     if (!list.length) return out.innerHTML = empty('cloud', 'ไม่มีที่ไหนตรงทุกเงื่อนไข', F.q ? `ลองคำที่สั้นลง หรือเอาตัวกรองออก` : 'ลองเอาตัวกรองออกสักข้อ', btn('ล้างตัวกรอง', 'clearF'));
     if (F.view === 'map') { out.innerHTML = '<div class="mapwrap"><div class="map tall"></div><div id="ex-pick"></div></div>'; const pick = id => $('#ex-pick').innerHTML = placeCard(PLACE[id]); mountMap($('.map', out), list.map(p => pt(p)), { onPick: pick }); pick(list[0].id); return; }
@@ -85,7 +97,7 @@ Object.assign(ACT, {
   toggleMap() { F.view = F.view === 'map' ? 'list' : 'map'; paint(false); },
   openFilters() { sheet('ตัวกรอง', `<div id="f-sheet">${filterBody()}</div><div class="sheet-foot">${btn('ล้าง', 'clearF', { kind: 'ghost' })}${btn('ดูผลลัพธ์', 'closeSheet')}</div>`); },
   closeSheet,
-  fav(el) { const id = el.dataset.id, i = S.favs.indexOf(id); i < 0 ? S.favs.push(id) : S.favs.splice(i, 1); save(); if (i < 0) burst(el); $$(`.fav[data-id="${id}"]`).forEach(b => b.setAttribute('aria-pressed', i < 0)); toast(i < 0 ? `บันทึก ${PLACE[id].name} แล้ว` : `เอา ${PLACE[id].name} ออกแล้ว`); if (location.hash.includes('/places') || location.hash.startsWith('#/profile')) render(true); },
+  fav(el) { const id = el.dataset.id, i = S.favs.indexOf(id); i < 0 ? S.favs.push(id) : S.favs.splice(i, 1); save(); if ($('#ex-fav')) $('#ex-fav').innerHTML = exFav(); if (i < 0) burst(el); $$(`.fav[data-id="${id}"]`).forEach(b => b.setAttribute('aria-pressed', i < 0)); toast(i < 0 ? `บันทึก ${PLACE[id].name} แล้ว` : `เอา ${PLACE[id].name} ออกแล้ว`); if (location.hash.includes('/places') || location.hash.startsWith('#/profile')) render(true); },
 });
 
 // ---------- เพิ่มลงทริป ----------
@@ -128,7 +140,7 @@ VIEWS.food = (cid) => {
   const col = COLLECTIONS.find(c => c.id === cid);
   if (col) return { title: col.title, back: '#/food', html: `<header class="cover">${img(col.photo, 1400)}<div><h1>${col.title}</h1><p>${col.text}</p></div></header><div class="grid">${col.ids.map(i => placeCard(PLACE[i])).join('')}</div>` };
   const dishes = ['petit-jardin', 'matcha-hanok', 'bap-sang', 'ramen-kawa', 'stonewall', 'song-wat', 'khaosoi', 'sora-sushi', 'pancake-to', 'padthai'].map(i => PLACE[i]);
-  return { title: 'Food & Cafe', html: `<header class="page-h"><h1>Food & Cafe guide</h1><p>เริ่มจากความอยาก แล้วค่อยเลือกเมือง</p></header>
+  return { title: 'Food & Cafe', back: '#/explore', html: `<header class="page-h"><h1>Food & Cafe guide</h1><p>เริ่มจากความอยาก แล้วค่อยเลือกเมือง</p></header>
     <div class="cols">${COLLECTIONS.map(c => `<a class="col" href="#/food/${c.id}">${img(c.photo, 900)}<div><h2>${c.title}</h2><p>${c.text}</p><span>${c.ids.length} ร้าน</span></div></a>`).join('')}</div>
     ${section('จานที่ต้องสั่ง', `<div class="rail dishes">${dishes.map(p => `<a class="dish" href="#/place/${p.id}">${img(p.photo, 360, '', '', p.scene)}<b>${esc(p.sig[0][0])}</b><span>${esc(p.name)}</span><em>${baht(p.sig[0][1])}</em></a>`).join('')}</div>`)}
     ${['cafe', 'bakery', 'brunch', 'local'].map(k => section(TYPES[k].th, `<div class="grid three">${PLACES.filter(p => p.types.includes(k)).sort((a, b) => b.rating - a.rating).slice(0, 3).map(placeCard).join('')}</div>`, ['ดูทั้งหมด', `#/explore?type=${k}`])).join('')}` };
@@ -138,7 +150,7 @@ VIEWS.food = (cid) => {
 VIEWS.photo = (id, q) => {
   if (id) return photoDetail(id);
   const k = Object.hasOwn(POSE_KINDS, q.kind) ? q.kind : '', spots = PHOTO_SPOTS.filter(s => !k || s.kinds.includes(k));
-  return { title: 'Photo spots', html: `<header class="page-h"><h1>Photo spot guide</h1><p>ไปตอนไหน ยืนตรงไหน ใส่ชุดอะไร</p></header>
+  return { title: 'Photo spots', back: '#/explore', html: `<header class="page-h"><h1>Photo spot guide</h1><p>ไปตอนไหน ยืนตรงไหน ใส่ชุดอะไร</p></header>
     <div class="chips scroll">${[['', 'ทุกแบบ'], ...Object.entries(POSE_KINDS)].map(([v, l]) => `<a class="chip" ${v === k ? 'aria-current="true"' : ''} href="#/photo${v ? `?kind=${v}` : ''}">${l}</a>`).join('')}</div>
     <div class="spots">${spots.map(s => { const p = PLACE[s.id]; return `<a class="spot" href="#/photo/${s.id}">${img(p.photo, 700, '', '', p.scene)}<span class="light">${ic('sun', 18)}${s.light[0]}:00–${s.light[1]}:00</span><h3>${esc(p.name)}</h3><p>${CITIES[p.city].name} เหมาะกับ${s.kinds.map(x => POSE_KINDS[x]).join(', ')}</p></a>`; }).join('')}</div>
     ${section('ท่าโพส', `<div class="poses">${Object.entries(POSES).filter(([, p]) => !k || p.kind === k).map(([i, p]) => poseCard(i, p)).join('')}</div>`)}

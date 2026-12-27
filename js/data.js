@@ -54,6 +54,7 @@ const TYPES = {
   hidden:     { th: 'Hidden gem', pix: 'star', dur: 60 },
   photo:      { th: 'มุมถ่ายรูป', pix: 'camera', dur: 60 },
   sight:      { th: 'ที่เที่ยว', pix: 'gate', dur: 90 },
+  workshop:   { th: 'Workshop', pix: 'ribbon', dur: 90 },
 };
 const STYLES = { cozy: 'อบอุ่น นั่งนาน', photo: 'ถ่ายรูปสวย', foodie: 'สายกิน', nature: 'ธรรมชาติ', culture: 'วัฒนธรรม', shopping: 'ช้อปปิ้ง' };
 const WITH = { friends: 'เพื่อน', couple: 'คู่รัก', solo: 'คนเดียว', family: 'ครอบครัว' };

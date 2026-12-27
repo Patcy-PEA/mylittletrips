@@ -24,14 +24,15 @@ const Pixel = (() => {
   const DOLL = { i7: 'สาวผมยาว', i2: 'หนุ่มแว่น' }; // ตัวที่ใส่เสื้อผ้าแยกชิ้นได้
   const ALL = [...LOOKS.g, ...LOOKS.b, ...LOOKS.n, ...THAI.g, ...THAI.b, ...Object.keys(DOLL)];
   const CLOTH = {
-    hairc: { none: 'สีเดิม', c1: 'น้ำตาลดำ', c2: 'น้ำตาลเข้ม', c3: 'น้ำตาล', c4: 'คาราเมล', c5: 'น้ำผึ้ง', c6: 'บลอนด์ครีม', c7: 'เทาหม่น', c8: 'ชมพูพีช', c9: 'กุหลาบ', c10: 'ชมพู', c11: 'ม่วง', c12: 'ลาเวนเดอร์', c13: 'ฟ้าอ่อน', c14: 'น้ำเงิน', c15: 'เขียวหม่น' },
-    eyec: { none: 'สีเดิม', e1: 'ฟ้า', e2: 'น้ำเงิน', e3: 'เขียว', e4: 'เทา', e5: 'ม่วง', e6: 'ชมพู', e7: 'น้ำผึ้ง' },
+    hairs: { none: 'ทรงเดิม', hr1: 'ซอยฟู', hr2: 'แสกกลาง', hr3: 'สั้นตั้ง', hr4: 'สกินเฮด', hr5: 'ลอนแสกกลาง', hr6: 'วูล์ฟคัต', hr7: 'อันเดอร์คัต', hr8: 'ชี้ฟู', hr9: 'ทรงเห็ด', hr10: 'ปัดข้าง', hr11: 'บ๊อบติดโบว์', hr12: 'ลอนติดดอกไม้', hr13: 'บ๊อบหน้าม้า', hr14: 'เลเยอร์ประบ่า', hr15: 'หางม้า', hr16: 'ดังโงะคู่', hr17: 'บ๊อบติดกิ๊บ', hr18: 'ลอนผูกโบว์', hr19: 'ยาวตรง', hr20: 'เปียคู่', hr21: 'มวยสูง', hr22: 'ยาวสไลด์', hr23: 'คาดผม', hr24: 'แกละบลอนด์' },
+    hairc: { none: 'สีเดิม', c1: 'น้ำตาลดำ', c2: 'น้ำตาลเข้ม', c3: 'น้ำตาล', c4: 'คาราเมล', c5: 'น้ำผึ้ง', c6: 'บลอนด์ครีม', c7: 'เทาหม่น', c8: 'ชมพูพีช', c9: 'กุหลาบ', c10: 'ชมพู', c11: 'ม่วง', c12: 'ลาเวนเดอร์', c13: 'ฟ้าอ่อน', c14: 'น้ำเงิน', c15: 'เขียวหม่น', c16: 'ดำสนิท', c17: 'แดงไวน์', c18: 'ส้มทอง', c19: 'มิ้นต์' },
+    eyec: { none: 'สีเดิม', e1: 'ฟ้า', e2: 'น้ำเงิน', e3: 'เขียว', e4: 'เทา', e5: 'ม่วง', e6: 'ชมพู', e7: 'น้ำผึ้ง', e8: 'น้ำตาลอ่อน', e9: 'แดง', e10: 'มิ้นต์', e11: 'เหลืองทอง' },
     top: { t13: 'เสื้อยืดขาวสายรุ้ง', t14: 'โปโลกรม', t15: 'ฮาวายน้ำเงิน', t16: 'เสื้อยืดเบจ', t24: 'ลายทางกรม', t25: 'เสื้อยืด Good Vibes', t26: 'เสื้อยืดม่วงสายรุ้ง', t27: 'เสื้อยืดหมี', t28a: 'เชิ้ตเขียวขี้ม้า', t28b: 'เชิ้ตขาวซัมเมอร์', t19: 'เบลาส์เปิดไหล่', t20: 'เสื้อตารางม่วง', t21: 'เสื้อยืดโบว์ม่วง', t22: 'กะลาสีกรมแขนสั้น', t23: 'คาร์ดิแกนครีม', t29: 'เดรสฟ้าโบว์', t30: 'เดรสดอกเหลือง', t31: 'เดรสดำเข็มขัด', t32: 'เดรสม่วงระบาย', t33: 'เดรสขาวโบว์ม่วง', s10: 'แจ็กเก็ต Fiber Data', s11: 'ฮู้ดม่วง', s12: 'แจ็กเก็ตดำทอง', s13: 'ฮู้ดเทา', s14: 'เบสบอลม่วง', s28: 'ลายทางม่วง', s20: 'เสื้อยืด Fiber Data', s29: 'เสื้อยืดขาวโลโก้', s21: 'โปโลดำโลโก้', s22: 'เชิ้ตตารางเทา', s15: 'กะลาสีม่วง', s16: 'กะลาสีครีมโบว์ม่วง', s17: 'คาร์ดิแกนม่วง', s18: 'เบลาส์โบว์ม่วง', s19: 'โค้ตน้ำตาลอ่อน', s23: 'เดรสตารางม่วง', s24: 'เดรสขาวเข็มขัดม่วง', s25: 'เดรสดำปกลูกไม้', s26: 'เอี๊ยมสก็อตม่วง', s27: 'เดรสโค้ตครีม', r16: 'กะลาสีขาวโบว์ม่วง', r17: 'กั๊กฮู้ดน้ำเงิน', r36: 'กะลาสีขาสั้น', r15: 'ยีนส์ฟ้าขาสั้น', r37: 'กะลาสีกระโปรงขาว', r38: 'เดรสพลีทฟ้า', l2: 'ฮาวายดอกขาว', l3: 'โปโลขาว', l4: 'ฮู้ดดำ', l5a: 'แจ็กเก็ตเขียว', l5b: 'เบสบอลน้ำเงิน', l6a: 'เสื้อกั๊กนักเรียน', l6b: 'ลายทางฟ้า', l7: 'เสื้อหมีดำ', l32a: 'เบลาส์โบว์น้ำเงิน', l32b: 'คาร์ดิแกนชมพูสด', l33a: 'กะลาสีน้ำเงิน', l33b: 'เชิ้ตลายตารางชมพู', l33c: 'เบลาส์ระบายครีม', i9: 'ฮู้ดฟ้า', i10: 'ฮู้ดขาว', i11: 'ฮู้ดเขียว', i12: 'ฮู้ดซิปดำ', i13: 'แจ็กเก็ตเบสบอล', i19: 'เชิ้ตขาว', i20: 'เสื้อลายทาง', i21: 'เสื้อยืดดำ', i22: 'สเวตเตอร์หมี', i23: 'เชิ้ตลายสก็อต', i14: 'คาร์ดิแกนชมพู', i15: 'เบลาส์ครีม', i16: 'สเวตเตอร์หัวใจ', i17: 'เสื้อกะลาสี', i18: 'โค้ตน้ำตาล', i24: 'เดรสชมพู', i25: 'เดรสกะลาสี', i26: 'เดรสดำ', i27: 'ชุดเอี๊ยมลายสก็อต', i28: 'เดรสครีม', l34: 'เดรสฟ้า', l35: 'เดรสดอกชมพู', l37: 'เดรสระบาย', l38: 'เดรสตารางแดง', l36: 'ชุดไทยสไบม่วง', l8: 'ชุดไทยผ้าฟ้า', l9: 'เสื้อขาวสายสะพาย', k9: 'สไบชมพู', k11: 'สไบทอง', k14: 'เสื้อชมพูโจงม่วง', k17: 'เสื้อครีมโจงเขียว', k15: 'เสื้อขาวโจงแดง', k8: 'เสื้อฟ้าผ้าคาดเอว', k10: 'เสื้อขาวโจงน้ำเงิน', k16: 'เสื้อม่อฮ่อม', k12: 'เสื้อฮาวาย', k13: 'เสื้อขาวกระโปรงฟ้า' },
     bot: { t34: 'ยีนส์ขาสั้นฟ้า', t35: 'คาร์โก้สั้นดำ', t36: 'คาร์โก้สั้นกากี', t37: 'ขาสั้นขาวเชือกม่วง', t38: 'ขาสั้นม่วงเรียบ', t39: 'กระโปรงยีนส์เข็มขัด', t40: 'จีบขาวสั้น', t41: 'จีบดำสั้น', t42: 'ตารางม่วงสั้น', t43: 'ขาวโบว์ม่วง', s30: 'คาร์โก้ดำกระเป๋าข้าง', s31: 'กางเกงเทา', s32: 'คาร์โก้กากี', s33: 'ขาสั้นดำ', s34: 'ขาสั้นม่วง', s35: 'จีบขาวขอบม่วง', s36: 'จีบดำยาว', s37: 'จีบครีมยาว', s38: 'สก็อตม่วง', s39: 'ระบายโบว์ม่วง', l22: 'ขาสั้นครีม', l23: 'ขาสั้นดำ', l24: 'ยีนส์พับขา', l13: 'คาร์โก้ดำ', l14: 'กางเกงครีม', l15: 'โจงกระเบนน้ำเงิน', l16: 'กางเกงลายไทยดำ', l17: 'กางเกงลายไทยขาว', l49: 'กระโปรงน้ำเงิน', l50: 'กระโปรงสก็อต', l51: 'จีบขาว', l52: 'จีบดำโบว์', l53: 'จีบชมพู', l54: 'ผ้าซิ่นแดง', l55: 'กระโปรงม่วง', l56: 'กระโปรงครีม', l57: 'กระโปรงยีนส์ฟ้า', l58: 'กระโปรงยาวครีม', i29: 'ยีนส์', i30: 'กางเกงดำ', i31: 'คาร์โก้', i32: 'ขาสั้น', i33: 'เอี๊ยมยีนส์', i34: 'พลีตขาว', i35: 'กระโปรงยีนส์', i36: 'พลีตครีม', i37: 'พลีตดำ', i38: 'กระโปรงลายตาราง' },
     shoe: { t44: 'ผ้าใบเทา', t45: 'ผ้าใบกรม', t46: 'ผ้าใบม่วงอ่อน', t47: 'รองเท้าแตะดำ', t48: 'รองเท้ารัดส้น', t50: 'หนังดำสายเดี่ยว', t51: 'รองเท้าขาวโบว์ม่วง', t52: 'รองเท้าน้ำตาล', t53: 'ผ้าใบขาวแถบม่วง', t54: 'ผ้าใบครีม', s40: 'ผ้าใบขาวม่วง', s41: 'ผ้าใบดำขาว', s43: 'ผ้าใบม่วง', s45: 'ผ้าใบดำเชือกขาว', s46: 'ผ้าใบขาวทอง', s47: 'หนังดำ', s49: 'รองเท้าโบว์ม่วง', s51: 'หนังดำสายครีม', s53: 'หนังดำสายคาด', s55: 'รองเท้าครีม', i39: 'ผ้าใบดำ', i40: 'ผ้าใบฟ้า', i41: 'ผ้าใบน้ำตาล', i42: 'ผ้าใบดำหุ้มข้อ', i43: 'ผ้าใบขาว', i44: 'รองเท้าดำสายคาด', i46: 'รองเท้าชมพู', i48: 'รองเท้าขาว', i50: 'รองเท้านักเรียน', i52: 'ผ้าใบชมพูขาว' },
   };
-  const TINT = { e1: '#6FB7F2', e2: '#4F78E0', e3: '#5DB57A', e4: '#A3ADC0', e5: '#A57BE0', e6: '#EE7BA6', e7: '#E2A23F', c1: '#4a4552', c2: '#675256', c3: '#926763', c4: '#d4a68f', c5: '#e3b69a', c6: '#f9e5d3', c7: '#cbb9b6', c8: '#e4bdaf', c9: '#d39693', c10: '#e8b1b1', c11: '#a87ba1', c12: '#af8dc1', c13: '#b6c9ed', c14: '#8b91cf', c15: '#7ea298' };
-  const BASIC = { i7: { hairc: 'none', eyec: 'none', top: 'i16', bot: 'i34', shoe: 'i46' }, i2: { hairc: 'none', eyec: 'none', top: 'i9', bot: 'i30', shoe: 'i39' } };
+  const TINT = { e1: '#6FB7F2', e2: '#4F78E0', e3: '#5DB57A', e4: '#A3ADC0', e5: '#A57BE0', e6: '#EE7BA6', e7: '#E2A23F', c1: '#4a4552', c2: '#675256', c3: '#926763', c4: '#d4a68f', c5: '#e3b69a', c6: '#f9e5d3', c7: '#cbb9b6', c8: '#e4bdaf', c9: '#d39693', c10: '#e8b1b1', c11: '#a87ba1', c12: '#af8dc1', c13: '#b6c9ed', c14: '#8b91cf', c15: '#7ea298', c16: '#2e2a33', c17: '#a0485c', c18: '#e39a5c', c19: '#a8d9c4', e8: '#B57A4E', e9: '#E0605A', e10: '#48C4AE', e11: '#EBCB3C' };
+  const BASIC = { i7: { hairs: 'none', hairc: 'none', eyec: 'none', top: 'i16', bot: 'i34', shoe: 'i46' }, i2: { hairs: 'none', hairc: 'none', eyec: 'none', top: 'i9', bot: 'i30', shoe: 'i39' } };
   const DRESS = ['t29', 't30', 't31', 't32', 't33', 's23', 's24', 's25', 's26', 's27', 'r36', 'r15', 'r37', 'r38', 'l34', 'l35', 'l37', 'l38', 'i24', 'i25', 'i26', 'i27', 'i28'], OUTFIT = ['l36', 'l8', 'k9', 'k11', 'k14', 'k17', 'k15', 'k8', 'k10', 'k16', 'k12', 'k13'], LONG = ['l54', 'l55', 'l58'], SKIRT = ['t39', 't40', 't41', 't42', 't43', 's35', 's36', 's37', 's38', 's39', 'l49', 'l50', 'l51', 'l52', 'l53', 'l56', 'l57', 'i34', 'i35', 'i36', 'i37', 'i38'];
   const HATTED = ['k5', 'e12', 'e13', 'e1', 'c1', 'a2', 'a3', 'a0', 'f39', 'f45', 'f41', 'f47'];
   const WEAR = {
@@ -43,6 +44,9 @@ const Pixel = (() => {
     petw: { none: 'ไม่ใส่', n9: 'ฮู้ดฟ้า', n10: 'ฮู้ดชมพู', n11: 'เสื้อหมี', n12: 'กะลาสีกรม', n13: 'เอี๊ยมยีนส์', n15: 'ลายทางฟ้า', n16: 'ฮู้ดเป็ด', n17: 'ชุดมังกร', n18: 'กระโปรงสก็อต', n19: 'ทักซิโด้', n25: 'กะลาสีขาว', n26: 'เดรสชมพู', n28: 'โค้ตน้ำตาล', n29: 'เดรสตารางเขียว', n40: 'เดรสระบาย', n41: 'กะลาสีแมว', n43: 'เดรสตารางชมพู', n50: 'สเวตเตอร์ปลา', n51: 'สเวตเตอร์อุ้งเท้า', n52: 'ผ้าคลุมเจ้าชาย', n42: 'ฮู้ดหูแมว', n53: 'ฮู้ดชมพูคลุมหัว', n54: 'ฮู้ดกบ' },
     peta: { none: 'ไม่ใส่', n58: 'ผ้าฟ้าอุ้งเท้า', n59: 'ผ้าชมพูหัวใจ', n60: 'ผ้าเหลือง', n61: 'โบว์ฟ้า', n62: 'โบว์ชมพู', n63: 'โบว์แดง', n64: 'ปลอกคอฟ้า', n65: 'ปลอกคอชมพู', n66: 'ปลอกคอน้ำตาล', n67: 'หมวกเป็ด', n68: 'หูกระต่าย' },
   };
+  // ชุดชุดใหม่จาก outfit.js
+  for (const [k, v] of Object.entries(NEW_WEAR)) Object.assign(CLOTH[k] || WEAR[k], v);
+  DRESS.push(...Object.keys(KIND).filter(k => KIND[k] === 'dress' || /^g[bd]/.test(k)));
   // สัตว์เลี้ยงที่แต่งตัวได้: neck = เส้นคอ, w = กว้างของชุด, h = สูงของชุด, face = จุดกลางหน้า
   const PET_DOLL = { n2: { H: 152, neck: 90, cx: 50, w: 98, h: 54, face: [50, 62] }, n35: { H: 123, neck: 74, cx: 50, w: 88, h: 42, face: [48, 44] } }, HOOD = ['n42', 'n53', 'n54'];
   // ตัวตั้งต้นรุ่นแรกมาจากคนละแผ่น หัวกับตัวไม่เท่ากัน จึงแทนด้วยตัวต้นแบบที่แต่งตัวได้
@@ -59,43 +63,91 @@ const Pixel = (() => {
   const headBox = id => { const k = 'h' + id; if (!cache.has(k)) { const im = IM[id], c = make(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0); const n = Math.round(im.height * .34), d = g.getImageData(0, 0, im.width, n).data; let a = im.width, b = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { const x = (i >> 2) % im.width; a = Math.min(a, x); b = Math.max(b, x); } cache.set(k, [a, b - a]); } return cache.get(k); };
   const PX = 50, PT = 64; // ที่ว่างด้านข้างและด้านบนสำหรับหมวก
   /** ย้อมสีผมบนผมเดิม ไล่เฉดตามความสว่างเดิม ไม่แตะใบหน้า แว่น หรือผิว */
-  const IRIS = { i7: [[68, 93, 79, 101], [119, 95, 128, 101]], i2: [[62, 98, 71, 101], [109, 96, 119, 101]] }; // กรอบม่านตาของรูปต้นแบบ
+  const IRIS = { i7: [[68, 93, 79, 101], [119, 95, 128, 101]], i2: [[60, 95, 72, 104], [108, 95, 120, 104]] };
+  IRIS.bald7 = IRIS.i7; IRIS.bald2 = IRIS.i2; // หัวเปล่าใช้ตาเดิม
+  const rgbOf = c => [1, 3, 5].map(i => parseInt(TINT[c].slice(i, i + 2), 16));
+  /** ระบายสีใหม่โดยคงแสงเงาเดิม: list = ตำแหน่งพิกเซลใน d, t = สีเป้าหมาย, lo = ความเข้มของเงา */
+  function paint(d, list, t, lo) {
+    const L = i => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, mid = list.map(L).sort((a, b) => a - b)[list.length >> 1];
+    for (const i of list) { const f = Math.min(1.35, lo + (1 - lo) * (L(i) - 30) / (mid - 30)); for (let k = 0; k < 3; k++) d[i + k] = f <= 1 ? t[k] * f : t[k] + (255 - t[k]) * (f - 1); }
+  }
+  /** ทรงผมจากแผ่นใหม่: ย้อมเฉพาะเส้นผม เส้นขอบ โบว์ และดอกไม้คงสีเดิม */
+  function hairOf(id, col) {
+    if (col === 'none' || KIND[id] === 'capped') return IM[id]; // ทรงที่สวมหมวกอยู่ ไม่ย้อม ไม่งั้นหมวกเปลี่ยนสีตาม
+    const key = 'h:' + id + col; if (cache.has(key)) return cache.get(key);
+    const im = IM[id], cv = make(im.width, im.height), g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+    const px = g.getImageData(0, 0, cv.width, cv.height), d = px.data, hit = [], light = id === 'hr24';
+    for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; if (d[i + 3] > 127 && l > 34 && l < (light ? 250 : 165) && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < (+id.slice(2) > 75 ? 100 : 60)) hit.push(i); }
+    if (hit.length) paint(d, hit, rgbOf(col), .35);
+    g.putImageData(px, 0, 0); cache.set(key, cv); return cv;
+  } // กรอบม่านตาของรูปต้นแบบ
   function dyed(sp, col, eye) {
     const im = IM[sp]; if (col === 'none' && eye === 'none') return im;
     const key = 'd' + sp + col + eye; if (cache.has(key)) return cache.get(key);
     const cv = make(im.width, im.height), g = cv.getContext('2d'); g.drawImage(im, 0, 0);
-    const n = 147, px = g.getImageData(0, 0, im.width, n), d = px.data, rgb = c => [1, 3, 5].map(i => parseInt(TINT[c].slice(i, i + 2), 16)), shade = [], fx = sp === 'i7' ? 98 : 90, body = sp === 'i7' ? 91 : 79, L = i => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, hit = [];
-    const paint = (list, t, lo) => { const mid = list.map(L).sort((a, b) => a - b)[list.length >> 1]; for (const i of list) { const f = Math.min(1.35, lo + (1 - lo) * (L(i) - 30) / (mid - 30)); for (let k = 0; k < 3; k++) d[i + k] = f <= 1 ? t[k] * f : t[k] + (255 - t[k]) * (f - 1); } };
-    if (eye !== 'none') { const e = []; for (const [x0, y0, x1, y1] of IRIS[sp]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * im.width + x) * 4, l = L(i); if (l > 30 && l < 125 && d[i] - d[i + 2] > 5) e.push(i); } paint(e, rgb(eye), .55); }
+    const n = 147, px = g.getImageData(0, 0, im.width, n), d = px.data, shade = [], fx = sp === 'i7' ? 98 : 90, body = sp === 'i7' ? 91 : 79, L = i => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, hit = [];
+    if (eye !== 'none') { const e = []; for (const [x0, y0, x1, y1] of IRIS[sp]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y * im.width + x) * 4, l = L(i); if (l > 30 && l < 125 && d[i] - d[i + 2] > 5) e.push(i); } paint(d, e, rgbOf(eye), .55); }
     if (col !== 'none') for (let i = 0; i < d.length; i += 4) {
       const x = (i >> 2) % im.width, y = (i >> 2) / im.width | 0, l = L(i);
       if (!d[i + 3] || l < 34 || l > 182 || d[i] - d[i + 2] > 75 || (y > 74 && ((x - fx) / 47) ** 2 + ((y - 90) / 38) ** 2 < 1) || (sp === 'i2' && y > 126 && Math.abs(x - body) < 36) || (sp === 'i2' && y > 92 && x < 48)) continue;
       (sp === 'i7' && y > 112 && l < 90 && Math.abs(x - body) < 52 ? shade : hit).push(i); // เงาผมใต้คอ ย้อมให้อ่อนกว่า ไม่งั้นสีผมอ่อนจะเห็นเป็นแถบเข้มข้างคอเสื้อ
     }
-    if (shade.length) paint(shade, rgb(col).map(v => v * .86), .8);
-    if (hit.length) paint(hit, rgb(col), .35);
+    if (shade.length) paint(d, shade, rgbOf(col).map(v => v * .86), .8);
+    if (hit.length) paint(d, hit, rgbOf(col), .35);
     g.putImageData(px, 0, 0); cache.set(key, cv); return cv;
+  }
+  // ชุดที่ภาพไม่มีแขน: ย่อให้พอดีลำตัว แล้ววางแขนของตัวละครทับ (sleeve = สีแขนเสื้อ, สไบเป็นแขนเปล่า)
+  const NOARM = { l9: { w: 66, h: 80, sleeve: [244, 240, 230] }, k9: { w: 98, h: 115 }, k11: { w: 102, h: 115 } };
+  const ARMS = {
+    i7: [[[75, 141], [73, 160], [70, 178], [68, 196], [36, 196], [36, 174], [53, 150], [65, 141]], [[115, 141], [118, 160], [121, 178], [124, 196], [152, 196], [152, 174], [136, 150], [124, 141]]],
+    i2: [[[62, 141], [60, 158], [53, 172], [49, 197], [20, 197], [20, 178], [38, 154], [52, 141]], [[102, 141], [106, 160], [111, 176], [115, 197], [138, 197], [138, 176], [124, 154], [113, 141]]],
+  };
+  function arms(g, im, sp, sleeve) {
+    const a = make(im.width, im.height), q = a.getContext('2d');
+    q.beginPath(); ARMS[sp].forEach(pts => { pts.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); q.closePath(); }); q.clip(); q.drawImage(im, 0, 0);
+    if (sleeve) { // ย้อมผิวแขนเป็นแขนเสื้อถึงข้อมือ เส้นขอบกับมือคงเดิม
+      const px = q.getImageData(0, 0, a.width, 180), d = px.data;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 127 && d[i] > 170) { const k = d[i + 1] > 180 ? 1 : .88; for (let c = 0; c < 3; c++) d[i + c] = sleeve[c] * k; }
+      q.putImageData(px, 0, 0);
+    }
+    g.drawImage(a, PX, PT);
   }
   /** ตัวเปล่า + รองเท้า + ท่อนล่าง + ท่อนบน แล้ววาดหัวกับผมทับคอเสื้อ */
   function doll(g, c) {
-    const im = dyed(c.sp, c.hairc, c.eyec), girl = c.sp === 'i7', cx = girl ? 91 : 79, dy = girl ? 1 : 0, lean = girl ? 3 : 5; // เสื้อเอนตามคอ เพราะต้นแบบหันหน้าเฉียง
+    const girl = c.sp === 'i7', styled = c.hairs !== 'none', hood = KIND[c.hat] === 'hood', im = styled || hood ? dyed(girl ? 'bald7' : 'bald2', 'none', c.eyec) : dyed(c.sp, c.hairc, c.eyec), cx = girl ? 91 : 79, dy = girl ? 1 : 0, lean = girl ? 3 : 5; // เสื้อเอนตามคอ เพราะต้นแบบหันหน้าเฉียง
     const lay = (id, w, h, y) => g.drawImage(IM[id], PX + cx - w / 2, PT + y + dy, w, h);
     g.drawImage(im, PX, PT);
     const full = OUTFIT.includes(c.top), feet = full && !['k9', 'k10', 'k11', 'k13'].includes(c.top);
-    if (!feet) lay(c.shoe, 90, 34, 209);
+    const shoes = () => KIND[c.shoe] ? lay(c.shoe, 80, 40, 205) : lay(c.shoe, 90, 34, 209);
+    if (!feet) shoes();
     const dress = full || DRESS.includes(c.top), out = c.top === 'i18';
-    if (!dress) SKIRT.includes(c.bot) ? lay(c.bot, 98, 52, 172) : LONG.includes(c.bot) ? lay(c.bot, c.bot === 'l54' ? 76 : 90, 58, 170) : ['i32', 'l22', 'l23', 's33', 't34', 't35', 't36', 't37', 't38'].includes(c.bot) ? lay(c.bot, 86, 48, 172) : lay(c.bot, 88, 58, 168);
+    const NB = { skirt: [98, 58, 169], long: [74, 62, 170], short: [80, 50, 171] }[KIND[c.bot]];
+    if (!dress) NB ? lay(c.bot, ...NB) : SKIRT.includes(c.bot) ? lay(c.bot, 98, 52, 172) : LONG.includes(c.bot) ? lay(c.bot, c.bot === 'l54' ? 76 : 90, 58, 170) : ['i32', 'l22', 'l23', 's33', 't34', 't35', 't36', 't37', 't38'].includes(c.bot) ? lay(c.bot, 86, 48, 172) : lay(c.bot, 88, 58, 168);
     const wearTop = (w, h, y) => g.drawImage(IM[c.top], PX + cx + lean - w / 2, PT + y + dy, w, h);
-    if (full) { const p = IM[c.top], w = c.top === 'k13' ? 108 : 120; lay(c.top, w, feet ? 112 : w * p.height / p.width * .84, 124); if (feet) lay(c.shoe, 90, 34, 209); }
+    const bare = NOARM[c.top];
+    if (KIND[c.top] === 'fit') { const p = IM[c.top]; g.drawImage(p, PX + (girl ? 93 : 82) - Math.round(p.width / 2), PT + GEMFIT[c.top][1] + dy); shoes(); }
+    else if (bare) { wearTop(bare.w, bare.h, 123); arms(g, im, c.sp, bare.sleeve); if (full) shoes(); }
+    else if (KIND[c.top]) KIND[c.top] === 'dress' ? wearTop(104, 100, 123) : wearTop(112, 77, 123);
+    else if (full) { const p = IM[c.top], w = c.top === 'k13' ? 108 : 120; lay(c.top, w, feet ? 112 : w * p.height / p.width * .84, 124); if (feet) shoes(); }
     else wearTop(dress ? 116 : 120, dress ? 100 : out ? 94 : 'lr'.includes(c.top[0]) ? 84 : 80, 123);
     // ผิวคอโผล่ในคอเสื้อ เชื่อมคางกับตัว
-    { const nx = girl ? 94 : 85, w = 11; g.save(); g.beginPath(); g.ellipse(PX + nx, PT + 125, w, 9, 0, 0, 7); g.clip(); g.fillStyle = '#E3A08F'; g.fillRect(PX + nx - w, PT + 118, w * 2, 20); g.fillStyle = '#FBD3C0'; g.fillRect(PX + nx - w, PT + 131, w * 2, 6); g.restore(); }
-    if (c.neck[0] === 'l') { const s = c.neck === 'l77' || c.neck === 'l78', w = s ? 66 : 54, p = IM[c.neck]; lay(c.neck, w, s ? 74 : w * p.height / p.width, s ? 122 : 126); }
+    if (girl || styled) { const nx = girl ? 94 : 85, w = 11; g.save(); g.beginPath(); g.ellipse(PX + nx, PT + 125, w, 9, 0, 0, 7); g.clip(); g.fillStyle = '#E3A08F'; g.fillRect(PX + nx - w, PT + 118, w * 2, 20); g.fillStyle = '#FBD3C0'; g.fillRect(PX + nx - w, PT + 131, w * 2, 6); g.restore(); }
+    if (KIND[c.neck] === 'fit') { const p = IM[c.neck]; g.drawImage(p, PX + (girl ? 93 : 82) - Math.round(p.width / 2), PT + GEMFIT[c.neck][1] + dy); }
+    else if (KIND[c.neck] === 'pillow') { const p = IM[c.neck]; lay(c.neck, 80, 80 * p.height / p.width, 113); }
+    else if (c.neck[0] === 'l') { const s = c.neck === 'l77' || c.neck === 'l78', w = s ? 66 : 54, p = IM[c.neck]; lay(c.neck, w, s ? 74 : w * p.height / p.width, s ? 122 : 126); }
     else if ('qs'.includes(c.neck[0])) { const w = { s75: 66, s77: 34, s79: 24, q85: 74, q86: 30, q87: 62, q88: 56 }[c.neck] || 44, p = IM[c.neck]; lay(c.neck, w, w * p.height / p.width, c.neck === 'q85' || c.neck === 's75' ? 122 : 129); }
     else if (c.neck !== 'none' && c.neck !== 'i66') lay(c.neck, c.neck === 'i71' ? 66 : c.neck === 'i72' ? 68 : 38, c.neck === 'i71' ? 62 : c.neck === 'i72' ? 46 : 28, c.neck[1] === '7' && c.neck < 'i73' ? 124 : 132);
     if (c.neck === 'i66') lay('i66', 92, 66, 96);
     const head = (x, y, w, h) => g.drawImage(im, x, y, w, h, PX + x, PT + y, w, h);
-    head(0, 0, im.width, girl ? 126 : 130);
+    if (girl || styled) head(0, 0, im.width, girl ? 126 : 130);
+    else { // ผู้ชาย: ใช้รูปจากเจ้าของแอป ชุดเริ่มต้นวาดทั้งรูป ชุดอื่นวางเฉพาะหัวไม่ให้มีผิวไหล่เกินมา
+      if (c.top === 'i9' && c.bot === 'i30' && c.shoe === 'i39' && c.neck === 'none' && !hood) g.drawImage(IM.boyfull, PX, PT);
+      const h = make(im.width, im.height), q = h.getContext('2d'); q.drawImage(IM.boyhead, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(im, 0, 0); g.drawImage(h, PX, PT);
+    }
+    const hairOn = () => { if (styled) { const [ax, ay] = HAIR_AT[+c.hairs.slice(2) - 1]; g.drawImage(hairOf(c.hairs, c.hairc), PX + (girl ? 98 : 87) - ax, PT + (girl ? -6 : -4) - ay); } }; // ผมอยู่หน้าเสื้อ
+    if (!hood) return hairOn();
+    g.save(); g.beginPath(); g.ellipse(PX + (girl ? 98 : 87), PT + 99, 47, 36, 0, 0, 7); g.clip(); // ใส่ฮู้ด: ผมโผล่เฉพาะในช่องหน้า
+    styled ? hairOn() : g.drawImage(dyed(c.sp, c.hairc, c.eyec), PX, PT); g.restore();
   }
   /** สัตว์เลี้ยงพร้อมชุดกับของแต่ง */
   function pet(c) {
@@ -150,9 +202,18 @@ const Pixel = (() => {
     const im = IM[id], cv = make(im.width + PX * 2, im.height + PT), g = cv.getContext('2d'), [hx, hw] = headBox(id), cx = PX + hx + hw / 2;
     const put = (s, w, x, y, r = 0) => { const p = IM[s], h = w * p.height / p.width; g.save(); g.translate(x, y); g.rotate(r); g.drawImage(p, -w / 2, -h / 2, w, h); g.restore(); };
     DOLL[id] ? doll(g, c) : g.drawImage(im, PX, PT);
-    if (c.eye !== 'none') put(c.eye, hw * .72, cx + hw * .06, PT + hw * .62);
-    if (c.hat !== 'none' && !HATTED.includes(id)) {
-      const bow = ['g27', 'g28', 'g29', 'i62', 'i75', 'k31', 'k49', 'k50', 'l39', 'l41', 'l42', 'l84', 'l43', 'l90', 's66', 't62', 't72', 'r33', 'r58', 'r32', 'q40', 'q41', 'q42', 'q43', 'q44', 'q57', 'q59'].includes(c.hat), band = ['g5', 'g7', 'g35', 'i61', 'l45', 'l46', 'l74', 'l85', 'l48', 'q73', 'q74', 'q75', 's64', 't61'].includes(c.hat);
+    const fitOn = k => { const p = IM[k]; g.drawImage(p, PX + (id === 'i7' ? 97 : 87) + GEMFIT[k][0] - Math.round(p.width / 2), PT + GEMFIT[k][1]); };
+    if (KIND[c.eye] === 'fit') fitOn(c.eye);
+    else if (DOLL[id] && KIND[c.eye] === 'frame') g.drawImage(IM[c.eye], PX + (id === 'i7' ? 50 : 41), PT + (id === 'i7' ? 83 : 82)); // กรอบเดิมของผู้ชาย วางตรงตาพอดีทีละพิกเซล
+    else if (c.eye !== 'none') put(c.eye, hw * .72, cx + hw * .06, PT + hw * .62);
+    const kind = KIND[c.hat];
+    if (kind === 'fit') fitOn(c.hat);
+    else if (kind === 'hood') { if (DOLL[id]) { const [x, y, rx] = HOLE[c.hat], p = IM[c.hat], s = 46 / rx; g.drawImage(p, PX + (id === 'i7' ? 98 : 87) - x * s, PT + 99 - y * s, p.width * s, p.height * s); } }
+    else if (kind === 'ears') put(c.hat, hw * .5, cx, PT - hw * .01);
+    else if (kind === 'cap') put(c.hat, hw * .82, cx + hw * .02, PT + 70 - hw * .82 * IM[c.hat].height / IM[c.hat].width / 2, .06);
+    else if (kind === 'clip') put(c.hat, hw * .22, cx + hw * .3, PT + hw * .2, .2);
+    else if (c.hat !== 'none' && !HATTED.includes(id)) {
+      const bow = ['g27', 'g28', 'g29', 'i62', 'i75', 'k31', 'k49', 'k50', 'l39', 'l41', 'l42', 'l84', 'l43', 'l90', 's66', 't62', 't72', 'r33', 'r58', 'r32', 'q40', 'q41', 'q42', 'q43', 'q44', 'q57', 'q59'].includes(c.hat) || kind === 'bow', band = kind === 'band' || ['g5', 'g7', 'g35', 'i61', 'l45', 'l46', 'l74', 'l85', 'l48', 'q73', 'q74', 'q75', 's64', 't61'].includes(c.hat);
       bow ? put(c.hat, hw * (['t72', 'r32', 'q42', 'q43', 'q44'].includes(c.hat) ? .24 : .46), cx + hw * .3, PT + hw * .16, .2) : (() => {
         const tiny = ['g35', 'l48'].includes(c.hat), w = hw * (tiny ? .56 : band ? .86 : 1.08), h = w * IM[c.hat].height / IM[c.hat].width;
         let y = PT + hw * (tiny ? -.05 : ['l45', 'l46', 'l74', 'l85'].includes(c.hat) ? .14 : band ? .02 : c.hat === 'g4' ? .2 : .14);
@@ -344,7 +405,7 @@ const Pixel = (() => {
       return cv;
     });
   }
-  const PIN = { cup: 'c31', bread: 'h26', bowl: 'h35', egg: 'h29', pot: 'h33', bean: 'a_', star: 'g66', camera: 'g47', gate: 'a28', heart: 'g12' };
+  const PIN = { cup: 'c31', bread: 'h26', bowl: 'h35', egg: 'h29', pot: 'h33', bean: 'a_', star: 'g66', camera: 'g47', gate: 'a28', heart: 'g12', ribbon: 'g27' };
   PIN.bean = 'h5';
   const icon = id => propUrl(PIN[id] || 'g34', 36); // ไอคอนทุกตัวกรอบเท่ากัน เส้นขอบเท่ากัน
   const ready = () => Promise.all(Object.entries(SPR).map(([k, u]) => { const i = IM[k] = new Image(); return new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error(k)); i.src = u; }); })); // ไม่ใช้ decode(): ถอดรหัสทุกรูปตอนเปิดทำให้หน้าแรกค้าง

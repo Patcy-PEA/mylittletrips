@@ -22,7 +22,7 @@ const nearCity = (lat, lng) => Object.entries(CITIES).filter(([, c]) => c.lat !=
 
 // ---------- หน้า ----------
 VIEWS.gmaps = (_, q) => {
-  if (Object.hasOwn(CITIES, q.city)) GQ.city = q.city; if (Object.hasOwn(GCAT, q.cat)) GQ.cat = q.cat; GQ.city ||= nextTrip()?.city || 'seoul';
+  if (Object.hasOwn(CITIES, q.city)) GQ.city = q.city; if (Object.hasOwn(GCAT, q.cat)) GQ.cat = q.cat; GQ.city ||= nextTrip()?.city || 'bangkok';
   const c = CITIES[GQ.city], [l, en] = GCAT[GQ.cat];
   return { title: 'Google Maps', back: '#/explore', html: `<header class="page-h"><h1>หาร้านจาก Google Maps</h1><p>เลือกเมืองกับหมวด แล้วเพิ่มที่ชอบลงทริป</p></header>
     <div class="gm"><section><div class="chips scroll">${cityList().map(([k, x]) => chip(x.th, k === GQ.city, 'gSet', { k: 'city', v: k })).join('')}</div>
@@ -31,7 +31,7 @@ VIEWS.gmaps = (_, q) => {
     <section><form class="paper-card form" data-submit="gPaste"><h2>วางลิงก์ร้าน</h2><label class="fld"><span>ลิงก์จาก Google Maps</span><textarea name="u" rows="3" required placeholder="https://maps.app.goo.gl/..."></textarea></label><p class="err" id="g-err" role="alert"></p>${btn('อ่านลิงก์', '', { type: 'submit', icon: 'link' })}</form>
     <details class="paper-card"><summary>${gkey() ? 'เชื่อม Google แล้ว' : 'อยากค้นและเห็นคะแนนจริงในแอป'}</summary><form class="form" data-submit="gKey"><p>ใส่ API key ของ Google Maps Platform ที่เปิด Maps JavaScript API และ Places API (New) ไว้ แอปจะหยุดค้นที่ ${GMAX} ครั้งต่อเดือนเพื่อให้อยู่ในโควตาฟรี key เก็บในเครื่องนี้เท่านั้น ถ้าจำกัดเว็บของ key ไว้ ให้อนุญาต <b class="wrap">${esc(location.origin)}/*</b></p><label class="fld"><span>Google API key</span><input name="k" type="password" autocomplete="off" required></label><div class="acts">${btn('เชื่อม Google', '', { type: 'submit', kind: 'soft' })}${gkey() ? btn('ลบ key', 'gUnlink', { kind: 'ghost' }) : ''}</div></form></details></section></div>`, mount() { if (gkey()) gSearch(); } };
 };
-ACT.gSet = el => { const { k, v } = el.dataset; GQ[k] = k === 'min' ? +v : v; history.replaceState(null, '', '#/gmaps'); render(true); };
+ACT.gSet = el => { const { k, v } = el.dataset; GQ[k] = k === 'min' ? +v : v; history.replaceState(history.state, '', '#/gmaps'); render(true); };
 SUBMIT.gKey = f => { localStorage.setItem(GKEY, formData(f).k.trim()); location.reload(); };
 ACT.gUnlink = () => { localStorage.removeItem(GKEY); location.reload(); };
 
@@ -99,41 +99,49 @@ ACT.gAdd = el => { const p = gRes[el.dataset.i], q = keepG({ id: 'g-' + p.id.rep
 let near = null; // { at, list, google } เก็บไว้ในรอบการใช้งาน ไม่ค้นซ้ำเอง
 const nearAway = d => d < 1 ? `${Math.round(d * 100) * 10} ม.` : `${d.toFixed(1)} กม.`;
 function nearBox() {
-  if (!near) return `<div class="paper-card near-c"><p>หาคาเฟ่รอบตัวคุณ ในระยะ 5–10 กม.</p>${btn('ใช้ตำแหน่งของฉัน', 'nearFind', { icon: 'pin', kind: 'soft' })}</div>`;
+  if (!near) return `<div class="paper-card near-c"><p>หา${TYPES[nearType()]?.th || 'คาเฟ่'}รอบตัวคุณ ในระยะ 5–10 กม.</p>${btn('ใช้ตำแหน่งของฉัน', 'nearFind', { icon: 'pin', kind: 'soft' })}</div>`;
   if (near.busy) return `<div class="paper-card near-c" role="status"><p>กำลังหาคาเฟ่ใกล้คุณ</p></div>`;
   if (near.err) return `<div class="paper-card near-c" role="status"><p>${esc(near.err)}</p>${btn('ลองอีกครั้ง', 'nearFind', { kind: 'soft' })}</div>`;
-  const { at, q, list, google: fromG } = near, maps = `https://www.google.com/maps/search/${encodeURIComponent(q || 'cafe')}/@${at.lat},${at.lng},14z`;
+  const { at, q, list, google: fromG } = near, maps = `https://www.google.com/maps/search/${encodeURIComponent(q || NEAR_Q[near.type] || 'cafe')}/@${at.lat},${at.lng},14z`;
   const rows = list.map((p, i) => `<li><span><b>${esc(p.name)}</b>${nearAway(p.d)}${p.rating ? ` · ${p.rating.toFixed(1)} ดาว` : ''}<small>${esc(p.addr)}</small></span><span class="acts">${link('แผนที่', p.url, { kind: 'ghost' })}${p.add ? btn('เพิ่ม', 'nearAdd', { icon: 'plus', data: { i } }) : ''}</span></li>`).join('');
   return `${q ? `<p class="hint">ผลค้นหา “${esc(q)}” ใกล้คุณ เรียงจากใกล้ก่อน แล้วตามคะแนน</p>` : ''}${list.length ? `<ul class="paper-card near-l">${rows}</ul>` : `<div class="paper-card near-c"><p>${fromG ? 'ไม่พบในระยะ 10 กม.' : 'ยังไม่มีร้านในแอปที่อยู่ในระยะ 10 กม.'}</p></div>`}
-    <div class="acts">${link(q ? 'ค้นต่อใน Google Maps' : 'ดูคาเฟ่รอบตัวใน Google Maps', maps, { icon: 'pin', kind: 'ghost' })}${btn('หาใหม่', 'nearFind', { kind: 'ghost' })}</div>`;
+    <div class="acts">${link(q ? 'ค้นต่อใน Google Maps' : `ดู${TYPES[near.type]?.th || 'คาเฟ่'}รอบตัวใน Google Maps`, maps, { icon: 'pin', kind: 'ghost' })}${btn('หาใหม่', 'nearFind', { kind: 'ghost' })}</div>`;
 }
 /** ใกล้ก่อน (แบ่งเป็นช่วงระยะ) แล้วในช่วงเดียวกันเอาคะแนนสูงก่อน */
 const nearBand = d => [1, 3, 5, 10].filter(x => d > x).length;
 const nearRank = (a, b) => nearBand(a.d) - nearBand(b.d) || (b.rating || 0) - (a.rating || 0) || a.d - b.d;
+const NEAR_Q = { cafe: 'cafe', restaurant: 'restaurant', brunch: 'brunch', bakery: 'bakery', local: 'local food', coffee: 'specialty coffee', hidden: 'hidden gem cafe', photo: 'photo spot', sight: 'tourist attraction', workshop: 'craft workshop studio' };
+const nearMemo = new Map(), nearType = () => $('#ex-out') ? F.type : '';
+/** กดเปลี่ยนประเภทบน Explore แล้วผลใกล้ฉันเปลี่ยนตาม */
+const nearSync = () => { if ($('#ex-out') && near?.at && !near.busy && near.type !== F.type) nearFind(); else nearPaint(); };
 const nearPaint = () => { const o = $('#near'); if (o) o.innerHTML = nearBox(); };
-async function nearSearch(at, q) {
+async function nearSearch(at, q, type) {
   const usable = gkey() && gUse() < GMAX;
   if (usable) {
     const { Place } = await gLoad(); gCount();
     const dLat = 10 / 111, dLng = dLat / Math.cos(at.lat * Math.PI / 180);
-    const { places } = await Place.searchByText({ textQuery: q || 'cafe', fields: ['id', 'displayName', 'location', 'rating', 'userRatingCount', 'formattedAddress', 'googleMapsURI'], ...(!q && { includedType: 'cafe' }), maxResultCount: 20, language: 'th', locationRestriction: { north: at.lat + dLat, south: at.lat - dLat, east: at.lng + dLng, west: at.lng - dLng } });
+    const { places } = await Place.searchByText({ textQuery: q || NEAR_Q[type] || 'cafe', fields: ['id', 'displayName', 'location', 'rating', 'userRatingCount', 'formattedAddress', 'googleMapsURI'], ...(!q && (!type || type === 'cafe') && { includedType: 'cafe' }), maxResultCount: 20, language: 'th', locationRestriction: { north: at.lat + dLat, south: at.lat - dLat, east: at.lng + dLng, west: at.lng - dLng } });
     return { google: true, list: places.map(p => { const lat = p.location.lat(), lng = p.location.lng(); return { raw: p, name: p.displayName, rating: p.rating, addr: p.formattedAddress || '', url: p.googleMapsURI, d: km(at, { lat, lng }), city: nearCity(lat, lng) }; }).map(p => ({ ...p, add: p.city[1] <= 120 })) };
   }
-  return { google: false, list: PLACES.filter(q ? p => [p.name, p.addr, p.blurb, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q.toLowerCase()) : has('cafe', 'bakery', 'coffee')).filter(p => p.lat != null).map(p => ({ name: p.name, rating: p.rating, addr: p.addr, url: gPlaceUrl(p), d: km(at, p) })) };
+  return { google: false, list: PLACES.filter(q ? p => [p.name, p.addr, p.blurb, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q.toLowerCase()) : type ? has(type) : has('cafe', 'bakery', 'coffee')).filter(p => p.lat != null).map(p => ({ name: p.name, rating: p.rating, addr: p.addr, url: gPlaceUrl(p), d: km(at, p) })) };
 }
 ACT.nearFind = () => nearFind(near?.q);
 /** ค้นจากช่องค้นหาหน้า Home: ถ้าไม่ได้ตำแหน่ง ไปหน้า Explore ตามเดิม */
 const nearGo = q => { nearFind(q, () => go(`#/explore?q=${encodeURIComponent(q)}`)); $('#near')?.scrollIntoView({ block: 'center' }); };
 function nearFind(q, noPos) {
-  const fail = err => { near = { err, q }; nearPaint(); noPos?.(); };
+  const type = q ? '' : nearType();
+  const fail = err => { near = { err, q, type }; nearPaint(); noPos?.(); };
   if (!navigator.geolocation) return fail('เครื่องนี้บอกตำแหน่งไม่ได้');
-  near = { busy: true, q }; nearPaint();
+  near = { busy: true, q, type }; nearPaint();
   navigator.geolocation.getCurrentPosition(async pos => {
     const at = { lat: +pos.coords.latitude.toFixed(5), lng: +pos.coords.longitude.toFixed(5) };
     try {
-      const r = await nearSearch(at, q);
-      near = { at, q, google: r.google, list: r.list.filter(p => p.d <= 10).sort(nearRank).slice(0, 8) };
-    } catch { near = { q, err: 'ค้นไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง' }; }
+      const k = `${type}|${q || ''}|${at.lat.toFixed(3)},${at.lng.toFixed(3)}|${!!gkey()}`;
+      if (!nearMemo.has(k)) nearMemo.set(k, await nearSearch(at, q, type));
+      const r = nearMemo.get(k);
+      near = { at, q, type, google: r.google, list: r.list.filter(p => p.d <= 10).sort(nearRank).slice(0, 8) };
+      if ($('#ex-out') && F.type !== type && !q) return nearFind();
+    } catch { near = { q, type, err: 'ค้นไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง' }; }
     nearPaint();
   }, e => fail(e.code === 1 ? 'ยังไม่ได้อนุญาตตำแหน่ง เปิดสิทธิ์ตำแหน่งให้เว็บนี้ก่อน' : 'หาตำแหน่งไม่เจอ ลองอีกครั้ง'), { timeout: 10000, maximumAge: 300000 });
 }

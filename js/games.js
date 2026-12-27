@@ -11,7 +11,7 @@ function gameArt(kind) {
     const rows = [[2, 0, 1, 3, 4, 2], [0, 1, 1, 1, 5, 3], [3, 4, 2, 5, 0, 1]];
     body = `<span class="cv-grid">${rows.map((r, y) => r.map((k, x) => `<i class="${y === 1 && x > 0 && x < 4 ? 'hit' : ''}" style="--t:${KINDS[k][2]}"><img src="${SPR[KINDS[k][0]]}" alt=""></i>`).join('')).join('')}</span>`;
   }
-  if (kind === 'catch') { bg = scene('citypark'); body = art('h16', 12, 12, 14, 'drop') + art('h11', 68, 8, 14, 'drop d1') + art('h26', 78, 46, 14, 'drop d2') + art('h0', 14, 50, 10, 'drop d1') + art('g34', 40, 3, 11, 'drop d2') + art('j58', 54, 4, 17); }
+  if (kind === 'catch') { bg = scene('citypark'); body = art('h16', 12, 12, 14, 'fall') + art('h11', 68, 8, 14, 'fall d1') + art('h26', 78, 46, 14, 'fall d2') + art('h0', 14, 50, 10, 'fall d1') + art('g34', 40, 3, 11, 'fall d2') + art('j58', 54, 4, 17); }
   if (kind === 'match') body = `<span class="cv-cards">${['j3', 0, 'j1', 0, 'j3', 0, 'h0', 0].map(k => k ? `<i class="up${k === 'j3' ? ' hit bob' : ''}"><img src="${SPR[k]}" alt=""></i>` : `<i><img class="bk" src="${SPR.g12}" alt=""></i>`).join('')}</span>`;
   return `<span class="gart cv-${kind}" aria-hidden="true"${bg}>${body}</span>`;
 }
@@ -22,16 +22,31 @@ const playCards = () => `<div class="ideas four">${[
   ['match', '#/play/match', 'จับคู่ของเที่ยว', `เปิดการ์ดหาคู่ที่เหมือนกัน ${best('match')}`],
 ].map(([k, h, t, d]) => `<a class="idea" href="${h}">${gameArt(k)}<b>${t}</b><span>${d}</span></a>`).join('')}</div>`;
 VIEWS.play = kind => kind === 'catch' ? catchView() : kind === 'match' ? matchView() : kind === 'crush' ? crushView() : kind ? notFound()
-  : { title: 'มุมเล่น', html: `<header class="page-h split"><div><h1>มุมเล่นระหว่างรอทริป</h1><p>เก็บหัวใจจากเกมไปปลดล็อกฉากในห้องแต่งตัว</p></div>${purse()}</header>${playCards()}` };
+  : { title: 'มุมเล่น', back: '#/profile', html: `<header class="page-h split"><div><h1>มุมเล่นระหว่างรอทริป</h1><p>เก็บหัวใจจากเกมไปปลดล็อกฉากในห้องแต่งตัว</p></div><span class="gtools">${sndBtn()}${purse()}</span></header>${playCards()}` };
 /** จบเกม: เพิ่มหัวใจ จำสถิติ แล้วคืนข้อความสรุป */
 function reward(k, n, score, better) {
   const g = G(), old = g.best[k], rec = !old || better(score, old); g.hearts += n; if (rec) g.best[k] = score; save();
   return `<p class="win"><img src="${SPR.g12}" alt="">ได้หัวใจ ${n} ดวง</p><p>${rec ? 'สถิติใหม่ของคุณ' : `สถิติเดิม ${old}`}</p>`;
 }
 
+// ---------- เสียง: สร้างสดด้วย WebAudio ไม่ต้องมีไฟล์ ใช้ออฟไลน์ได้ ----------
+const TUNES = { tap: [660], pop: [784, 1047], bad: [247, 196], win: [523, 659, 784, 1047], lose: [392, 330, 262] };
+let audio;
+function sfx(name, up = 0) {
+  const A = window.AudioContext || window.webkitAudioContext; if (S.user.mute || !A) return;
+  audio ||= new A(); if (audio.state === 'suspended') audio.resume();
+  TUNES[name].forEach((hz, i) => {
+    const o = audio.createOscillator(), v = audio.createGain(), at = audio.currentTime + i * .08;
+    o.type = 'triangle'; o.frequency.value = hz * 1.06 ** up; v.gain.setValueAtTime(.12, at); v.gain.exponentialRampToValueAtTime(.001, at + .14);
+    o.connect(v).connect(audio.destination); o.start(at); o.stop(at + .15);
+  });
+}
+const sndBtn = () => iconBtn(S.user.mute ? 'mute' : 'volume', S.user.mute ? 'เปิดเสียง' : 'ปิดเสียง', 'mute', {}, 'line snd');
+ACT.mute = el => { S.user.mute = !S.user.mute; save(); el.outerHTML = sndBtn(); $('.snd').focus(); sfx('pop'); };
+
 // ---------- รับของอร่อย ----------
 const FOODS = ['h0', 'h4', 'h11', 'h16', 'h26', 'h21', 'h23', 'h25', 'h36', 'h12', 'h14', 'h31', 'g32'];
-const catchView = () => ({ title: 'รับของอร่อย', back: '#/play', html: `<div class="game"><header class="split"><h1>รับของอร่อย</h1>${purse()}</header>
+const catchView = () => ({ title: 'รับของอร่อย', back: '#/play', html: `<div class="game"><header class="split"><h1>รับของอร่อย</h1><span class="gtools">${sndBtn()}${purse()}</span></header>
   <div class="hud"><span>คะแนน <b id="g-s">0</b></span><span id="g-l" role="img"></span><span>เหลือ <b id="g-t">40</b> วิ</span></div>
   <div class="gamebox"><canvas id="g-c" width="720" height="820" tabindex="0" aria-label="พื้นที่เล่นเกม ใช้ลูกศรซ้ายขวาเพื่อเดิน"></canvas><div class="gover" id="g-o"></div></div>
   <p class="hint">ลากนิ้วหรือเมาส์ซ้ายขวา หรือกดลูกศรบนคีย์บอร์ด</p></div>`, mount() { $('#g-o').innerHTML = `<div class="paper-card"><h2>รับขนมให้ทัน</h2><ul class="rules"><li><img src="${SPR.h16}" alt="">ของกิน 1 คะแนน</li><li><img src="${SPR.g34}" alt="">ดาว 5 คะแนน</li><li><img src="${SPR.j58}" alt="">เมฆฝน เสียชีวิต 1 ดวง</li></ul>${btn('เริ่มเล่น', 'catchGo')}</div>`; } });
@@ -54,7 +69,7 @@ ACT.catchGo = () => {
     items = items.filter(i => {
       i.y += i.v * dt; i.a += dt * 3;
       if (i.y > floor - 215 && i.y < floor - 40 && Math.abs(i.x - x) < (i.bad ? 62 : 88)) {
-        if (!i.bad) { score += i.pts; pops.push({ x: i.x, y: i.y, t: .7, s: `+${i.pts}` }); }
+        sfx(i.bad ? 'bad' : 'pop'); if (!i.bad) { score += i.pts; pops.push({ x: i.x, y: i.y, t: .7, s: `+${i.pts}` }); }
         else if (hurt <= 0) { life--; hurt = 1; pops.push({ x: i.x, y: i.y, t: .7, s: 'เปียก!' }); }
         return false;
       }
@@ -68,7 +83,7 @@ ACT.catchGo = () => {
     g.font = `600 40px ${HAND}`; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round';
     pops = pops.filter(p => { p.t -= dt; p.y -= 70 * dt; g.strokeStyle = '#FFFCF8'; g.fillStyle = '#A5566B'; g.strokeText(p.s, p.x, p.y); g.fillText(p.s, p.x, p.y); return p.t > 0; });
     hud(); if (left > 0 && life > 0) return requestAnimationFrame(step);
-    cv.onpointermove = cv.onpointerdown = null;
+    cv.onpointermove = cv.onpointerdown = null; sfx(life ? 'win' : 'lose');
     $('#g-o').innerHTML = `<div class="paper-card"><img class="endchar" src="${Pixel.charUrl(S.user.char)}" alt=""><h2>${life ? 'อิ่มแล้ว' : 'เปียกหมดแล้ว'} ได้ ${score} คะแนน</h2>${score ? reward('catch', Math.ceil(score / 4), score, (a, b) => a > b) : '<p>รอบหน้าลองยืนกลางจอ จะไปทันทั้งสองฝั่ง</p>'}<div class="acts">${btn('เล่นอีกรอบ', 'catchGo')}${link('ไปแต่งตัว', '#/dress', { kind: 'soft' })}</div></div>`;
     $('#g-o').hidden = false; $('.game .purse').outerHTML = purse(); $('#g-o .btn').focus({ preventScroll: true });
   };
@@ -79,7 +94,7 @@ ACT.catchGo = () => {
 let MT;
 const MATCH = { j3: 'เครื่องบิน', j5: 'เฮลิคอปเตอร์', j1: 'บอลลูน', j8: 'รถไฟความเร็วสูง', j11: 'รถบัสชมพู', j14: 'แท็กซี่', j15: 'จักรยาน', j16: 'สกูตเตอร์', j17: 'เรือสำราญ', j19: 'เรือใบ', j24: 'รถบ้าน', j27: 'กระเป๋าเดินทาง', j32: 'แผนที่', j33: 'เข็มทิศ', j64: 'รุ้ง', j46: 'ซากุระ', h0: 'ชานมไข่มุก', h26: 'ครัวซองต์', c10: 'แมวขาว', c11: 'ชิบะ' };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const matchView = () => ({ title: 'จับคู่ของเที่ยว', back: '#/play', html: `<div class="game"><header class="split"><h1>จับคู่ของเที่ยว</h1>${purse()}</header><div class="split"><div class="chips">${chip('6 คู่', true, 'matchSize', { n: 6 })}${chip('8 คู่', false, 'matchSize', { n: 8 })}</div><p>เปิดไป <b id="m-n">0</b> ตา</p></div><div id="m-b" class="match"></div><div id="m-e" aria-live="polite"></div></div>`, mount: () => matchNew(6) });
+const matchView = () => ({ title: 'จับคู่ของเที่ยว', back: '#/play', html: `<div class="game"><header class="split"><h1>จับคู่ของเที่ยว</h1><span class="gtools">${sndBtn()}${purse()}</span></header><div class="split"><div class="chips">${chip('6 คู่', true, 'matchSize', { n: 6 })}${chip('8 คู่', false, 'matchSize', { n: 8 })}</div><p>เปิดไป <b id="m-n">0</b> ตา</p></div><div id="m-b" class="match"></div><div id="m-e" aria-live="polite"></div></div>`, mount: () => matchNew(6) });
 function matchNew(n) {
   const ids = shuffle(Object.keys(MATCH)).slice(0, n); MT = { n, cards: shuffle([...ids, ...ids]), up: [], done: 0, moves: 0 };
   $('#m-b').innerHTML = MT.cards.map((id, i) => `<button type="button" class="mc" data-act="flip" data-i="${i}" aria-label="การ์ดใบที่ ${i + 1} ยังคว่ำอยู่"><img class="bk" src="${SPR.g12}" alt=""><img class="ft" src="${SPR[id]}" alt=""></button>`).join(''); $('#m-n').textContent = 0; $('#m-e').innerHTML = '';
@@ -90,10 +105,11 @@ Object.assign(ACT, {
   matchAgain() { matchNew(MT.n); },
   flip(el) {
     const m = MT; if (el.classList.contains('up') || m.up.length > 1) return;
-    turn(el, true); m.up.push(el); if (m.up.length < 2) return;
+    turn(el, true); sfx('tap'); m.up.push(el); if (m.up.length < 2) return;
     $('#m-n').textContent = ++m.moves; const [a, b] = m.up;
     if (m.cards[a.dataset.i] !== m.cards[b.dataset.i]) return void setTimeout(() => { if (m !== MT || !a.isConnected) return; turn(a, false); turn(b, false); m.up = []; }, 850);
-    a.classList.add('ok'); b.classList.add('ok'); m.up = []; if (++m.done < m.n) return;
+    a.classList.add('ok'); b.classList.add('ok'); m.up = []; if (++m.done < m.n) return void sfx('pop');
+    sfx('win');
     $('#m-e').innerHTML = `<div class="paper-card"><img class="endchar" src="${Pixel.charUrl(S.user.char)}" alt=""><h2>ครบทุกคู่ใน ${m.moves} ตา</h2>${reward(m.n === 6 ? 'match' : 'match8', Math.max(4, m.n * 3 - m.moves), m.moves, (x, y) => x < y)}<div class="acts">${btn('เล่นอีกรอบ', 'matchAgain')}${link('ไปแต่งตัว', '#/dress', { kind: 'soft' })}</div></div>`;
     $('.game .purse').outerHTML = purse(); $('#m-e').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   },
