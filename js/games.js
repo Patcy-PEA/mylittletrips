@@ -1,12 +1,17 @@
 /* มุมเล่น: รับของอร่อย และจับคู่ของเที่ยว (เรียงของเที่ยวอยู่ใน crush.js) */
 const best = k => k === 'tap' ? (tapStars().filter(Boolean).length ? `ผ่านแล้ว ${tapStars().filter(Boolean).length} ด่าน` : 'ยังไม่เคยเล่น') : k === 'crush' ? (G().lv > 1 ? `ผ่านแล้ว ${G().lv - 1} ด่าน` : 'ยังไม่เคยเล่น') : G().best[k] ? `สถิติ ${G().best[k]} ${k === 'catch' ? 'คะแนน' : 'ตา'}` : 'ยังไม่เคยเล่น';
 /** รูปปกของแต่ละเกม จัดของให้เห็นว่าเกมเล่นอะไร [รูป, ซ้าย%, บน%, กว้าง%, คลาส] */
+/** ตัวฉันในห้องที่เลือกไว้ พร้อมชุดที่กำลังลอง (การ์ดห้องแต่งตัวและโปรไฟล์ใช้ร่วมกัน) */
+function myRoom() {
+  const me = { key: 'me', me: true, char: S.user.char, bg: S.user.bg };
+  return Pixel.scene(bgOf(me), [trying(me) || S.user.char]);
+}
 function gameArt(kind) {
   const art = (id, x, y, w, cls = '') => `<img class="${cls}" src="${Pixel.propUrl(id, 90)}" style="left:${x}%;top:${y}%;width:${w}%" alt="">`;
   // ตัวละครวาดรวมในฉาก จะได้ยืนบนพื้นและมีเงาเหมือนรูปอื่นในแอป
   const scene = id => ` style="background-image:url(${Pixel.scene(id, [S.user.char])})"`;
   let body = '', bg = '';
-  if (kind === 'dress') { bg = scene('bedroom'); body = art('t55', 6, 8, 16, 'bob b1') + art('g5', 77, 6, 16, 'bob b2') + art('t66', 5, 56, 16, 'bob b2') + art('g27', 79, 60, 17, 'bob b1'); }
+  if (kind === 'dress') { bg = ` style="background-image:url(${myRoom()})"`; body = art('t55', 6, 8, 16, 'bob b1') + art('g5', 77, 6, 16, 'bob b2') + art('t66', 5, 56, 16, 'bob b2') + art('g27', 79, 60, 17, 'bob b1'); }
   if (kind === 'tap') body = `<span class="cv-lanes">${LANE_ART.map((id, i) => `<i style="--t:${LANE_COL[i]}"><img class="bob b${i % 2 + 1}" src="${SPR[id]}" alt=""></i>`).join('')}</span>`;
   if (kind === 'crush') {
     const rows = [[2, 0, 1, 3, 4, 2], [0, 1, 1, 1, 5, 3], [3, 4, 2, 5, 0, 1]];

@@ -133,9 +133,10 @@ const Pixel = (() => {
     const dress = full || DRESS.includes(c.top), out = c.top === 'i18';
     const NB = { skirt: [98, 58, 169], long: [74, 62, 170], short: [80, 50, 171] }[KIND[c.bot]];
     if (!dress) NB ? lay(c.bot, ...NB) : SKIRT.includes(c.bot) ? lay(c.bot, 98, 52, 172) : LONG.includes(c.bot) ? lay(c.bot, c.bot === 'l54' ? 76 : 90, 58, 170) : ['i32', 'l22', 'l23', 's33', 't34', 't35', 't36', 't37', 't38'].includes(c.bot) ? lay(c.bot, 86, 48, 172) : lay(c.bot, 88, 58, 168);
-    const wearTop = (w, h, y) => g.drawImage(IM[c.top], PX + cx + lean - w / 2, PT + y + dy, w, h);
+    const [tw, th] = dress || KIND[c.top] === 'dress' ? [1, 1] : [.97, .93]; // เสื้อ (ไม่ใช่เดรส) สั้นและเล็กลงนิด ยึดที่คอ
+    const wearTop = (w, h, y) => g.drawImage(IM[c.top], PX + cx + lean - w * tw / 2, PT + y + dy, w * tw, h * th);
     const bare = NOARM[c.top];
-    if (KIND[c.top] === 'fit') { const p = IM[c.top]; g.drawImage(p, PX + (girl ? 93 : 82) - Math.round(p.width / 2), PT + GEMFIT[c.top][1] + dy); shoes(); }
+    if (KIND[c.top] === 'fit') { const p = IM[c.top]; g.drawImage(p, PX + (girl ? 93 : 82) - Math.round(p.width / 2), PT + GEMFIT[c.top][1] + dy); }
     else if (bare) { wearTop(bare.w, bare.h, 123); arms(g, im, c.sp, bare.sleeve); if (full) shoes(); }
     else if (KIND[c.top]) KIND[c.top] === 'dress' ? wearTop(104, 100, 123) : wearTop(112, 77, 123);
     else if (full) { const p = IM[c.top], w = c.top === 'k13' ? 108 : 120; lay(c.top, w, feet ? 112 : w * p.height / p.width * .84, 124); if (feet) shoes(); }
@@ -436,7 +437,8 @@ const Pixel = (() => {
   function chunky() {
     for (const k in GEMFIT) {
       if (!(k in CLOTH.top)) continue;
-      const im = IM[k], w = Math.round(im.width * 1.19 / 2), h = Math.round(im.height * 1.0 / 2), small = make(w + 2, h + 2), g = small.getContext('2d');
+      const set = /^(gd|md)/.test(k), im = IM[k], w = Math.round(im.width * (set ? 1.19 : 1.15) / 2), h = Math.round(im.height * (set ? 1 : .93) / 2), // เดรส/ชุดเซ็ตคงขนาดเดิม เสื้อสั้นลงนิด
+         small = make(w + 2, h + 2), g = small.getContext('2d');
       g.imageSmoothingQuality = 'high'; g.drawImage(im, 1, 1, w, h);
       const px = g.getImageData(0, 0, w + 2, h + 2), d = px.data, W = w + 2;
       const on = Uint8Array.from({ length: W * (h + 2) }, (_, n) => d[n * 4 + 3] > 110 ? 1 : 0);
