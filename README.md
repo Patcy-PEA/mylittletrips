@@ -2,7 +2,7 @@
 
 เว็บวางแผนเที่ยวสไตล์ Pixel 8-bit Korean Pastel: หาคาเฟ่และที่เที่ยว จัดทริปรายวัน แต่งตัวละคร เขียนไดอารี่ และทำอัลบั้มรูป
 
-เปิดใช้: https://patcy-pea.github.io/mylittletrip/
+เปิดใช้: https://patcy-pea.github.io/mylittletrips/
 
 - HTML, CSS และ JavaScript ธรรมดา ไม่ต้อง build
 - ข้อมูลทริปเก็บในเบราว์เซอร์ของแต่ละเครื่อง ไม่มีเซิร์ฟเวอร์กลาง ย้ายเครื่องได้ด้วยไฟล์จากปุ่ม “สำรองข้อมูล” ในหน้า Profile
