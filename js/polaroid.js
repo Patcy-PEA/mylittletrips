@@ -271,6 +271,8 @@ VIEWS.polaroid = (_, q) => {
       if (q?.edit && PO.id !== q.edit) return void setTimeout(() => go('#/memories?tab=polas'));
       let from; const start = (x, y) => { const i = poShape().cells.findIndex(([a, b, w, h]) => x > a && x < a + w && y > b && y < b + h); if (i < 0) return false; PO.act = i; from = { ...PO.ph[i] }; $('#po-z').value = from.z; if (poTab === 'photo') poPanel(); return true; };
       stage = new Stage($('#cv'), { size: () => { const s = poShape(); return [s.w, s.h]; }, back: poBack, objs: PO.objs, drag: { start, move(dx, dy) { Object.assign(PO.ph[PO.act], { x: from.x + dx, y: from.y + dy }); stage.draw(); } } });
+      // แถบซูมกว้างเท่าแผ่นกระดาษ (แคนวาสมีขอบ PM รอบแผ่น)
+      new ResizeObserver(() => { $('#po-z').parentNode.style.width = `${$('#cv').offsetWidth * LAYOUTS[PO.layout].w / poShape().w}px`; }).observe($('#cv'));
       $('#po-z').oninput = e => { PO.ph[PO.act].z = +e.target.value; stage.draw(); };
       poPanel();
     } };
