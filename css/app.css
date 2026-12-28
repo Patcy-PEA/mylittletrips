@@ -481,6 +481,9 @@ html { touch-action: manipulation; }
 .studio #po-t { margin-bottom: 0; }
 .studio .fld:has(#po-z) { justify-self: center; }
 #po-b .samples button:nth-child(n+7) { display: none; }
+#po-z::-webkit-slider-thumb { background: var(--lilac); box-shadow: inset 0 -4px 0 var(--grape); } #po-z::-moz-range-thumb { background: var(--lilac); box-shadow: inset 0 -4px 0 var(--grape); }
+#po-t [aria-pressed=true] { background: var(--butter); box-shadow: var(--edge), inset 0 -4px 0 var(--honey); }
+.po-l .chip[aria-pressed=true] { background: var(--butter); box-shadow: var(--edge), inset 0 -4px 0 var(--honey); } .po-l .frm b { background: var(--grape); }
 .studio:has(#po-z) + .savebar { padding-block: 4px; font-size: 13px; } #main .studio:has(#po-z) + .savebar .btn { min-height: 34px; }
 /* โปรไฟล์: ตัวละครอยู่ในห้องที่เลือกไว้ กว้างเต็มการ์ด */
 .paper-card.meet { display: flex; flex-direction: column; align-items: stretch; } .paper-card.meet > img.myroom { width: 100%; height: auto; max-height: none; aspect-ratio: 16/9; object-fit: cover; object-position: center bottom; box-shadow: var(--edge); margin: 0 0 14px; image-rendering: pixelated; }

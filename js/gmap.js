@@ -63,7 +63,7 @@ SUBMIT.gPaste = async f => {
 let gDraft;
 SUBMIT.gSave = f => { const { name, type, cost } = formData(f), p = keepG({ id: 'g-' + uid(), name: name.trim(), type, city: gDraft.city, addr: gDraft.addr, lat: gDraft.lat, lng: gDraft.lng, cost: finite(cost, 0, 0, 1e5) }); if (p) { adding = [p.id]; addSheet(); } };
 
-// ---------- คาเฟ่ใกล้ฉัน (หน้า Home) ----------
+// ---------- ร้านใกล้ฉัน (หน้า Explore) ----------
 let near = null; // { at, list, google } เก็บไว้ในรอบการใช้งาน ไม่ค้นซ้ำเอง
 const nearAway = d => d < 1 ? `${Math.round(d * 100) * 10} ม.` : `${d.toFixed(1)} กม.`;
 function nearBox() {
@@ -87,11 +87,9 @@ function nearSearch(at, q, type) {
   return { list: PLACES.filter(q ? p => [p.name, p.addr, p.blurb, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q.toLowerCase()) : type ? has(type) : has('cafe', 'bakery', 'coffee')).filter(p => p.lat != null).map(p => ({ name: p.name, rating: p.rating, addr: p.addr, url: gPlaceUrl(p), d: km(at, p) })) };
 }
 ACT.nearFind = () => nearFind(near?.q);
-/** ค้นจากช่องค้นหาหน้า Home: ถ้าไม่ได้ตำแหน่ง ไปหน้า Explore ตามเดิม */
-const nearGo = q => { nearFind(q, () => go(`#/explore?q=${encodeURIComponent(q)}`)); $('#near')?.scrollIntoView({ block: 'center' }); };
-function nearFind(q, noPos) {
+function nearFind(q) {
   const type = q ? '' : nearType();
-  const fail = err => { near = { err, q, type }; nearPaint(); noPos?.(); };
+  const fail = err => { near = { err, q, type }; nearPaint(); };
   if (!navigator.geolocation) return fail('เครื่องนี้บอกตำแหน่งไม่ได้');
   near = { busy: true, q, type }; nearPaint();
   navigator.geolocation.getCurrentPosition(pos => {

@@ -21,7 +21,6 @@ VIEWS.home = () => {
   ${eatHome()}
   ${dashboard()}
   ${section('โพลารอยด์ล่าสุด', S.polas.length ? `<div class="rail polas">${S.polas.slice(0, 6).map((p, i) => `<a class="pola" href="#/memories?tab=polas" style="--r:${[-3, 2, -1.5, 3, -2, 1.5][i]}deg">${polaImg(p, ' loading="lazy"')}<b>${esc(p.cap || (p.date ? fmt(p.date) : ''))}</b></a>`).join('')}${S.polas.length > 6 ? `<a class="pmore" href="#/memories?tab=polas">+${S.polas.length - 6}<span>ดูทั้งหมด</span></a>` : ''}</div>` : `<div class="paper-card near-c"><p>ยังไม่มีโพลารอยด์ ทำใบแรกแล้วจะมาโชว์ตรงนี้</p>${link('ทำโพลารอยด์', '#/polaroid', { icon: 'plus', kind: 'soft' })}</div>`, ['ดูทั้งหมด', '#/memories?tab=polas'])}
-  ${section('คาเฟ่ใกล้ฉัน', `<div id="near">${nearBox()}</div>`, ['คาเฟ่ทั้งหมด', '#/explore?type=cafe'])}
   ${section('ที่ที่ฉันติดหัวใจไว้', S.favs.some(id => PLACE[id]) ? `<div class="rail minis hearts">${S.favs.filter(id => PLACE[id]).reverse().map(id => placeMini(PLACE[id])).join('')}</div>` : `<div class="paper-card near-c"><p>กดหัวใจที่ร้านไหน ร้านนั้นจะมาอยู่ตรงนี้</p>${link('ไปหาร้าน', '#/explore', { icon: 'heart', kind: 'soft' })}</div>`)}
   ${section('ระหว่างรอทริป', playCards(), ['มุมเล่น', '#/play'])}
   ${dressBox()}` };
@@ -117,7 +116,7 @@ function addSheet(tid) {
 ACT.newTripFor = el => { adding.forEach(i => S.favs.includes(i) || S.favs.push(i)); save(); closeSheet(); go(`#/plan?city=${el.dataset.city}`); };
 const SUBMIT = {
   noop() {},
-  search(f) { const q = formData(f).q.trim(), c = READY.find(([, c]) => q && (c.name.toLowerCase() === q.toLowerCase() || c.th === q)); if (c) go(`#/explore?city=${c[0]}`); else if (q) nearGo(q); else go('#/explore'); }, // พิมพ์คำอื่น = หาใกล้ตัวก่อน
+  search(f) { const q = formData(f).q.trim(), c = READY.find(([, c]) => q && (c.name.toLowerCase() === q.toLowerCase() || c.th === q)); if (c) go(`#/explore?city=${c[0]}`); else go(q ? `#/explore?q=${encodeURIComponent(q)}` : '#/explore'); },
   addPlace(f) { const { tid, d, slot } = formData(f), t = trip(tid); adding.forEach(pid => t.days[d][slot].push({ id: uid(), pid, love: [] })); save(); closeSheet(); toast(`เพิ่มลงวันที่ ${+d + 1} แล้ว`); if (location.hash.includes('/trip/')) render(true); },
 };
 const trip = id => S.trips.find(t => t.id === id);

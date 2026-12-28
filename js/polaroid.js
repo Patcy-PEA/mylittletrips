@@ -237,7 +237,10 @@ async function poCut(w) {
   } finally { poBare = false; await stage.draw(); }
 }
 const poOut = async send => { try { await send(await pngFile(tight(await poCut()), 'little-trip-polaroid.png')); } catch { toast('ส่งออกรูปไม่ได้ ลองเปลี่ยนรูปแล้วลองอีกครั้ง', 'bad'); } };
+/** ต่างจากใบใหม่หรือใบที่บันทึกไว้ไหม (การเลือกช่องเฉย ๆ ไม่นับ) */
+const poDirty = () => { const s = o => JSON.stringify({ ...o, act: 0 }); return s(PO) !== s(PO.id ? JSON.parse(poWas) : newPola()); };
 async function poBack(g, w, h) {
+  document.querySelector('.studio + .savebar')?.classList.toggle('dirty', poDirty());
   const { cells } = poShape(), L = LAYOUTS[PO.layout], sheetC = await sheetOf(PO.layout, PO.pat, 1, PO.win), lip = L.paper ? 7 : 0;
   // เงานุ่มใต้แผ่น วาดจากรูปทรงของกระดาษจริง
   if (!poBare) { g.save(); g.shadowColor = 'rgba(60,44,40,.34)'; g.shadowBlur = 26; g.shadowOffsetY = 12; g.drawImage(sheetC, PM, PM); g.restore(); }
@@ -321,7 +324,7 @@ Object.assign(ACT, {
       PO = old ? poDraft : null; poDraft = null; go('#/memories?tab=polas'); toast(old ? 'แก้โพลารอยด์แล้ว' : 'บันทึกลงความทรงจำแล้ว');
     } catch { toast('บันทึกรูปนี้ไม่ได้ ลองเปลี่ยนรูปแล้วบันทึกอีกครั้ง', 'bad'); }
   },
-  poCancel() { askDrop(JSON.stringify(PO) !== (PO.id ? poWas : JSON.stringify(newPola())), 'poDrop'); },
+  poCancel() { askDrop(poDirty(), 'poDrop'); },
   poDrop() { PO = PO?.id ? poDraft : null; poDraft = null; closeSheet(); go('#/memories?tab=polas'); },
   poExport: () => poOut(downloadFile),
   poShare: () => poOut(shareFile),
