@@ -67,7 +67,7 @@ async function tripPic(t) {
     for (const r of d.rows) { if (r.book) R('#DCD0F0', x + 28, q - 2, 124, 44); T(r.at, x + 36, q + 34, '400 44px "Jersey 10"', r.book ? INK : '#A5566B'); r.name.forEach((l, k) => T(l, x + 184, q + 32 + k * 46, `600 34px ${F}`)); q += r.name.length * 46 + 16; }
     y += h + 40;
   }
-  g.textAlign = 'center'; T('little trip', W / 2, y + 36, `700 32px ${F}`, '#A5566B');
+  g.textAlign = 'center'; T('My little trips', W / 2, y + 36, `700 32px ${F}`, '#A5566B');
   return new File([await new Promise(r => c.toBlob(r, 'image/png'))], `little-trip-${t.start}.png`, { type: 'image/png' });
 }
 let picFile = null;
@@ -102,7 +102,7 @@ ACT.backup = async () => {
 ACT.saveBackup = async () => { if (await saveFile(backupFile, 'ดาวน์โหลดไฟล์สำรองแล้ว')) closeSheet(); };
 document.addEventListener('change', async e => {
   if (e.target.id !== 'restore' || !e.target.files[0]) return; const f = e.target.files[0]; e.target.value = '';
-  try { incoming = readBackup(await f.text()); } catch { return toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ little trip', 'bad'); }
+  try { incoming = readBackup(await f.text()); } catch { return toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ My little trips', 'bad'); }
   sheet('เปิดไฟล์สำรองนี้ไหม', `<p>สำรองไว้เมื่อ ${incoming.at.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })} มี ${incoming.data.trips.length} ทริป ${incoming.pics.length} รูป</p><p>ข้อมูลที่อยู่ในเครื่องนี้ตอนนี้จะถูกแทนที่ทั้งหมด ถ้ายังอยากเก็บ กดสำรองก่อน</p><div class="sheet-foot">${btn('ยังไม่เปิด', 'closeSheet', { kind: 'ghost' })}${btn('แทนที่ด้วยไฟล์นี้', 'restoreYes')}</div>`);
 });
 ACT.restoreYes = async () => {

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "little trip",
-  "short_name": "little trip",
+  "name": "My little trips",
+  "short_name": "My little trips",
   "description": "วางแผนเที่ยว หาคาเฟ่ และเก็บความทรงจำ",
   "lang": "th",
   "start_url": "./",

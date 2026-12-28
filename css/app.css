@@ -46,6 +46,8 @@ small { font-size: var(--f-xs); color: var(--soft); }
 #top nav, .btn.newtrip { display: none; }
 .logo { min-height: 44px; display: flex; align-items: center; gap: 8px; font: 700 24px/1 "Pixelify Sans", sans-serif; margin-right: auto; white-space: nowrap; }
 .logo img { height: 34px; } .logo .lh { height: 15px; }
+@media (max-width: 420px) { .logo { font-size: 20px; gap: 6px; } .logo img { height: 24px; } .logo .lh { display: none; } }
+@media (max-width: 360px) { .logo { font-size: 16px; gap: 4px; } .logo img { height: 20px; } }
 .ibtn.back { display: none; } .has-back .ibtn.back { display: grid; }
 .me { width: 44px; height: 44px; background: var(--pink); box-shadow: var(--edge); overflow: hidden; flex: none; }
 .me img { width: 100%; display: block; }

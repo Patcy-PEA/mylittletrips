@@ -19,12 +19,12 @@ const appIcon = (n = 192) => `icons/icon-${n}.png?v=3`;
 /** จอมือถือจำลอง ไอคอนของเราเด้งอยู่กลางจอ */
 function homeScreen() {
   const near = ['g47', 'c31', 'j4', 'b28', 'g46', 'j74', 'b24', 'h26'].map(k => `<span class="app"><i><img src="${Pixel.propUrl(k, 34)}" alt=""></i></span>`);
-  near.splice(4, 0, `<span class="app mine"><i><img src="${appIcon()}" alt=""></i><b>little trip</b></span>`);
-  return `<div class="handset" role="img" aria-label="ไอคอน little trip บนหน้าจอมือถือ"><div class="hs-top"><b>9:41</b>${pix('heart', 16)}</div><div class="apps">${near.join('')}</div></div>`;
+  near.splice(4, 0, `<span class="app mine"><i><img src="${appIcon()}" alt=""></i><b>My little trips</b></span>`);
+  return `<div class="handset" role="img" aria-label="ไอคอน My little trips บนหน้าจอมือถือ"><div class="hs-top"><b>9:41</b>${pix('heart', 16)}</div><div class="apps">${near.join('')}</div></div>`;
 }
 VIEWS.install = () => {
   const k = insFor || myKind(), on = isApp();
-  return { title: 'ติดตั้งแอป', back: '#/profile', html: `<section class="install">${homeScreen()}<div class="ins-t"><h1><span class="nb">พา little trip</span> <span class="nb">ไปอยู่บนหน้าจอ</span></h1>
+  return { title: 'ติดตั้งแอป', back: '#/profile', html: `<section class="install">${homeScreen()}<div class="ins-t"><h1><span class="nb">พา My little trips</span> <span class="nb">ไปอยู่บนหน้าจอ</span></h1>
     <p>${on ? 'เครื่องนี้ติดตั้งแล้ว เปิดจากไอคอนบนหน้าจอได้เลย' : 'แตะไอคอนแล้วเข้าทริปได้เลย เปิดเต็มจอ ไม่ต้องหาลิงก์ ใช้ฟรี ไม่ต้องล็อกอิน'}</p>
     ${on ? link('ไปดูทริปของฉัน', '#/trips', { icon: 'suitcase' }) : btn('ติดตั้งแอป', 'install', { icon: 'download', kind: 'soft' })}
     ${chatWarn()}</div></section>
