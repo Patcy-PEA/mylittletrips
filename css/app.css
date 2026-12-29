@@ -102,7 +102,7 @@ select { -webkit-appearance: none; appearance: none; border-radius: 0; } .fld se
 .radios { display: grid; gap: 12px; padding: 3px; } .radios.two, .radios.four { grid-template-columns: 1fr 1fr; } .radios.three { grid-template-columns: repeat(3, 1fr); }
 .radios label { position: relative; cursor: pointer; } .radios input { position: absolute; opacity: 0; }
 .radios span { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; min-height: 46px; height: 100%; padding: 6px 10px; text-align: center; font-weight: 600; background: var(--white); box-shadow: var(--edge); } .radios small { flex-basis: 100%; }
-.radios :checked + span { background: var(--pink); box-shadow: var(--edge), var(--press); }
+.radios :checked + span { background: var(--butter); box-shadow: var(--edge), inset 0 -4px 0 var(--honey); }
 .step { display: flex; align-items: center; gap: 8px; } .step input { text-align: center; } .step .ibtn { width: 44px; height: 44px; }
 .inline { display: flex; gap: 8px; margin: 14px 0; } .inline input { flex: 1; min-width: 0; }
 
