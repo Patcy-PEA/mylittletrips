@@ -47,24 +47,24 @@ async function tripPic(t) {
   const W = 1080, M = 60, F = '"Chakra Petch", sans-serif', top = await loadImg(Pixel.scene(t.city === 'seoul' ? 'bench' : stampScene(t.city), chars(t)));
   const m = newCanvas(10, 10).getContext('2d'), lines = (font, s, w) => { m.font = font; return wrapText(m, s, w); };
   const days = t.days.map((d, i) => {
-    const date = addDays(t.start, i), rows = [...t.bookings.filter(b => b.date === date).map(b => [b.time, b.title, true]), ...schedule(t, d).map(e => [clock(e.time), e.p?.name || e.it.name || '', false])].sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([at, name, book]) => ({ at, book, name: lines(`600 34px ${F}`, name, W - M * 2 - 220) }));
+    const date = addDays(t.start, i), rows = [...t.bookings.filter(b => b.date === date).map(b => [b.time, b.title, true]), ...schedule(t, d).map(e => [clock(e.time), e.p?.name || e.it.title || '', false, e.it.note || (/^https:/i.test(e.it.loc || '') ? '' : e.it.loc) || e.p?.addr || ''])].sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([at, name, book, info]) => ({ at, book, name: lines(`600 34px ${F}`, name, W - M * 2 - 220), info: info ? lines(`500 28px ${F}`, info, W - M * 2 - 220) : [] }));
     const head = lines(`700 40px ${F}`, d.title || 'ยังไม่ตั้งชื่อวัน', W - M * 2 - 72);
-    return { date, i, head, rows, h: 100 + head.length * 52 + (rows.length ? rows.reduce((s, r) => s + r.name.length * 46 + 16, 0) : 56) + 24 };
+    return { date, i, head, rows, h: 100 + head.length * 52 + (rows.length ? rows.reduce((s, r) => s + r.name.length * 46 + r.info.length * 38 + 16, 0) : 56) + 24 };
   });
   const title = lines(`700 60px ${F}`, t.name, W - M * 2), y0 = 540 + 56 + title.length * 74 + 70, H = y0 + days.reduce((s, d) => s + d.h + 40, 0) + 90;
   const c = newCanvas(W, Math.min(H, 16000)), g = c.getContext('2d'), R = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, T = (s, x, y, font, col = INK) => { g.font = font; g.fillStyle = col; g.fillText(s, x, y); };
   R('#FFF8F0', 0, 0, W, c.height); g.imageSmoothingEnabled = false; g.drawImage(top, 0, 540 - W * top.height / top.width, W, W * top.height / top.width);
   R('#FFF8F0', 0, 540, W, 90); R(INK, 0, 540, W, 6);
   let y = 540 + 56; title.forEach(l => { T(l, M, y + 52, `700 60px ${F}`); y += 74; });
-  T(`${CITIES[t.city].name} ${range(t)} กับ${t.members.map(x => x.name).join(', ')}`, M, y + 34, `600 34px ${F}`, '#6F564C'); y = y0;
+  T(`${CITIES[t.city].name} ${range(t)}${t.members.length ? ` กับ${t.members.map(x => x.name).join(', ')}` : ''}`, M, y + 34, `600 34px ${F}`, '#6F564C'); y = y0;
   const COL = ['#F4C8D2', '#DCD0F0', '#F8E5A6'];
   for (const d of days) {
     const x = M, w = W - M * 2, h = d.h, e = 6; R(COL[d.i % 3], x, y + h, w, 16); R(INK, x, y - e, w, h + e * 2); R(INK, x - e, y, w + e * 2, h); R('#FFFCF8', x, y, w, h);
     R(COL[d.i % 3], x, y, w, 66); T(`วันที่ ${d.i + 1}`, x + 36, y + 46, `700 34px ${F}`); g.textAlign = 'right'; T(fmtDow(d.date), x + w - 36, y + 46, `600 32px ${F}`); g.textAlign = 'left';
     let q = y + 66; d.head.forEach(l => { q += 52; T(l, x + 36, q, `700 40px ${F}`); }); q += 34;
     if (!d.rows.length) T('ยังไม่มีแผน', x + 36, q + 28, `500 30px ${F}`, '#6F564C');
-    for (const r of d.rows) { if (r.book) R('#DCD0F0', x + 28, q - 2, 124, 44); T(r.at, x + 36, q + 34, '400 44px "Jersey 10"', r.book ? INK : '#A5566B'); r.name.forEach((l, k) => T(l, x + 184, q + 32 + k * 46, `600 34px ${F}`)); q += r.name.length * 46 + 16; }
+    for (const r of d.rows) { if (r.book) R('#DCD0F0', x + 28, q - 2, 124, 44); T(r.at, x + 36, q + 34, '400 44px "Jersey 10"', r.book ? INK : '#A5566B'); r.name.forEach((l, k) => T(l, x + 184, q + 32 + k * 46, `600 34px ${F}`)); q += r.name.length * 46; r.info.forEach((l, k) => T(l, x + 184, q + 26 + k * 38, `500 28px ${F}`, '#6F564C')); q += r.info.length * 38 + 16; }
     y += h + 40;
   }
   g.textAlign = 'center'; T('My little trips', W / 2, y + 36, `700 32px ${F}`, '#A5566B');
