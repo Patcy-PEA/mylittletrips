@@ -87,11 +87,10 @@ function autoTitle(t, d, i, n) {
   const main = itemsOf(d).map(x => PLACE[x.pid]).find(p => p && (p.types.includes('sight') || p.types.includes('photo'))) || PLACE[itemsOf(d)[0]?.pid];
   return main ? main.name : 'วันว่าง ๆ';
 }
-const makeChecklist = city => { const c = CHECKLIST.base.flatMap(([g, l]) => l.map(t => ({ id: uid(), g, t, d: false }))); if (CITIES[city].country !== 'TH') CHECKLIST.abroad.forEach(t => c.push({ id: uid(), g: 'เอกสาร', t, d: false })); return c; };
 function makeTrip(o) {
   const t = { id: uid(), name: '', members: [], bookings: [], spend: [], ...o };
   t.members = o.members || [{ name: S.user.name, char: S.user.char, role: 'owner' }];
-  t.check = makeChecklist(t.city); t.days = generate(t);
+  t.check = []; t.days = generate(t);
   return t;
 }
 /** วันหนึ่งวันแบบมีเวลา ค่าใช้จ่าย และการเดินทางระหว่างจุด */
@@ -116,7 +115,7 @@ function costs(t) {
 }
 const phase = t => { const n = today(); return t.end < n ? 'past' : t.start <= n ? 'now' : 'next'; };
 const nextTrip = () => S.trips.filter(t => phase(t) !== 'past').sort((a, b) => a.start.localeCompare(b.start))[0];
-const chars = t => t.members.map(m => m.char);
+const chars = t => t.members.length ? t.members.map(m => m.char) : [S.user.char];
 
 function seed() { // เริ่มแบบว่าง ให้เจ้าของแอปเพิ่มเอง
   S = { user: { name: 'ฉัน', char: { sp: 'i7', pet: 'm14' } }, favs: [], trips: [], pages: [], polas: [], clean: 1 };
@@ -132,7 +131,7 @@ function safeTrip(r) {
   arr(r.gp).slice(0, 60).forEach(registerG);
   const item = x => x && ({ id: uid(), love: [], note: str(x.note, 300), loc: str(x.loc, 300), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : '', kind: ['sight', 'eat', 'hotel', 'move'].includes(x.kind) ? x.kind : '', ...(Object.hasOwn(PLACE, x.pid) ? { pid: x.pid } : { title: str(x.title) || 'กิจกรรม', cost: finite(x.cost, 0, 0, 1e6) }) });
   return { id: uid(), oid: /^[\w-]{3,20}$/.test(r.oid) ? r.oid : uid(), moments: safeMo(r.moments, r), name: str(r.name, 60) || 'ทริปจากเพื่อน', city: r.city, start: r.start, end: r.end, travelers: finite(r.travelers, 2, 1, 20), with: Object.hasOwn(WITH, r.with) ? r.with : 'friends', budget: finite(r.budget, 0, 0, 1e8), prefs: arr(r.prefs).filter(p => Object.hasOwn(STYLES, p)),
-    members: arr(r.members).slice(0, 12).map(m => ({ name: str(m?.name, 24) || 'เพื่อน', char: Pixel.clean(m?.char), role: 'edit' })), bookings: [], spend: [], check: makeChecklist(r.city),
+    members: arr(r.members).slice(0, 12).map(m => ({ name: str(m?.name, 24) || 'เพื่อน', char: Pixel.clean(m?.char), role: 'edit' })), bookings: [], spend: [], check: [],
     days: Array.from({ length: n }, (_, i) => { const d = arr(r.days)[i] || {}; return { title: str(d.title), scene: Object.hasOwn(Pixel.SCENES, d.scene) ? d.scene : 'cafe', stay: str(d.stay, 200), stayLoc: str(d.stayLoc, 500), move: str(d.move, 300), am: arr(d.am).slice(0, 12).map(item).filter(Boolean), pm: arr(d.pm).slice(0, 12).map(item).filter(Boolean), eve: arr(d.eve).slice(0, 12).map(item).filter(Boolean) }; }) };
 }
 const pack = t => { const { name, city, start, end, travelers, budget, prefs, members, days } = t; const gp = [...new Set(days.flatMap(itemsOf).map(x => x.pid))].map(i => PLACE[i]).filter(p => p?.g).map(safeG), s = JSON.stringify({ oid: t.oid || t.id, name, city, start, end, travelers, with: t.with, budget, prefs, members, days, gp, own: CITIES[city].own ? safeCity(CITIES[city]) : undefined, moments: packMo(t) }); return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };

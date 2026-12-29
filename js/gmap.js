@@ -119,12 +119,16 @@ function suggest(t, only, n = 6) {
     return { p, di, slot, why: why.join(', ') || (p.rating ? `คะแนน ${p.rating.toFixed(1)} ใน${CITIES[t.city].th}` : 'จาก Google Maps'), s: p.rating + st.length + (fav ? 2.5 : 0) + (near ? Math.max(0, 2 - near.d * .4) : 0) };
   }).sort((a, b) => b.s - a.s).slice(0, n);
 }
+let sugPage = { key: '', n: 3 };
 const suggestBox = (t, only) => {
-  const l = suggest(t, only, only == null ? 6 : 4);
-  return `<div class="chips">${Object.entries(SK).map(([k, x]) => chip(x[0], k === sk, 'sk', { k })).join('')}</div>${l.length ? `<ul class="idea-l sug">${l.map(x => `<li>${img(x.p.photo, 160, '', '', x.p.scene)}<span><b><a href="#/place/${x.p.id}">${esc(x.p.name)}</a></b>${esc(x.why)}<small>ลงวันที่ ${x.di + 1} ช่วง${SLOTS[x.slot][0]}</small></span>${iconBtn('x', `ไม่เอา ${x.p.name}`, 'sugNo', { id: x.p.id })}${iconBtn('plus', `เพิ่ม ${x.p.name} ลงวันที่ ${x.di + 1}`, 'sugAdd', { t: t.id, id: x.p.id, d: x.di, s: x.slot }, 'line')}</li>`).join('')}</ul>` : `<p class="quiet">${CITIES[t.city].own ? `ยังไม่มีร้านแนะนำของ${CITIES[t.city].th} หาจาก Google Maps แล้วเพิ่มเข้ามาได้` : 'ที่ที่เรารู้จักในหมวดนี้อยู่ในแผนครบแล้ว'}</p>`}<a class="more" href="#/gmaps?city=${t.city}">หาเพิ่มจาก Google Maps</a>`;
+  const key = `${t.id}|${only ?? ''}|${sk}`;
+  if (sugPage.key !== key) sugPage = { key, n: 3 };
+  const all = suggest(t, only, sugPage.n + 1), l = all.slice(0, sugPage.n);
+  return `<div class="chips">${Object.entries(SK).map(([k, x]) => chip(x[0], k === sk, 'sk', { k })).join('')}</div>${l.length ? `<ul class="idea-l sug">${l.map(x => `<li>${img(x.p.photo, 160, '', '', x.p.scene)}<span><b><a href="#/place/${x.p.id}">${esc(x.p.name)}</a></b>${esc(x.why)}<small>ลงวันที่ ${x.di + 1} ช่วง${SLOTS[x.slot][0]}</small></span>${iconBtn('x', `ไม่เอา ${x.p.name}`, 'sugNo', { id: x.p.id })}${iconBtn('plus', `เพิ่ม ${x.p.name} ลงวันที่ ${x.di + 1}`, 'sugAdd', { t: t.id, id: x.p.id, d: x.di, s: x.slot }, 'line')}</li>`).join('')}</ul>` : `<p class="quiet">${CITIES[t.city].own ? `ยังไม่มีร้านแนะนำของ${CITIES[t.city].th} หาจาก Google Maps แล้วเพิ่มเข้ามาได้` : 'ที่ที่เรารู้จักในหมวดนี้อยู่ในแผนครบแล้ว'}</p>`}${all.length > l.length ? btn('ดูเพิ่มอีก', 'sugMore', { kind: 'ghost' }) : ''}<a class="more" href="#/gmaps?city=${t.city}">หาเพิ่มจาก Google Maps</a>`;
 };
 Object.assign(ACT, {
   sk(el) { sk = el.dataset.k; render(true); },
+  sugMore() { sugPage.n += 3; render(true); },
   sugNo(el) { skip.add(el.dataset.id); render(true); toast('จะไม่แนะนำที่นี่อีกในรอบนี้', 'ok', () => { skip.delete(el.dataset.id); render(true); }); },
   sugAdd(el) { const { t, id, d, s } = el.dataset, l = trip(t).days[d][s], it = { id: uid(), pid: id, love: [] }; l.push(it); save(); render(true); toast(`เพิ่ม ${PLACE[id].name} ลงวันที่ ${+d + 1} แล้ว`, 'ok', () => { const i = l.indexOf(it); if (i >= 0) l.splice(i, 1); save(); render(true); }); },
 });

@@ -12,10 +12,11 @@ window.demo = function () {
   seoul.days[4].move = 'ออกจากที่พักก่อนบ่ายสอง เผื่อเวลาเช็กอินสามชั่วโมง';
   seoul.bookings = [{ id: uid(), type: 'plane', title: 'บินกรุงเทพฯ ไปอินชอน', date: s, time: '08:20' }, { id: uid(), type: 'bed', title: 'เช็กอิน Ikseon Stay', date: s, time: '16:00' }, { id: uid(), type: 'ticket', title: 'เช่าฮันบก 2 ชุด', date: addDays(s, 1), time: '09:00' }];
   seoul.spend = [{ id: uid(), t: 'ตั๋วเครื่องบิน 2 ที่นั่ง', cat: 'move', amt: 15800 }, { id: uid(), t: 'มัดจำที่พัก', cat: 'stay', amt: 4200 }];
-  seoul.check.slice(0, 4).forEach(c => c.d = true);
+  const list = () => ['พาสปอร์ต', 'ประกันเดินทาง', 'ตั๋วและใบจอง', 'สายชาร์จ', 'ยาประจำตัว', 'ครีมกันแดด'].map(t => ({ id: uid(), g: 'เพิ่มเอง', t, d: false }));
+  seoul.check = list(); seoul.check.slice(0, 4).forEach(c => c.d = true);
   const k = addDays(today(), 96), kyoto = makeTrip({ id: 'kyoto-trip', name: 'รอซากุระที่เกียวโต', city: 'kyoto', start: k, end: addDays(k, 3), travelers: 3, with: 'friends', budget: 60000, prefs: ['culture', 'photo'], members: [m('มินท์', me, 'owner'), m('จูน', june, 'edit'), m('พลอย', ploy, 'view')] });
   const c = addDays(today(), -52), cm = makeTrip({ id: 'cm-trip', name: 'เชียงใหม่ ไม่รีบ', city: 'chiangmai', start: c, end: addDays(c, 2), travelers: 2, with: 'friends', budget: 9000, prefs: ['cozy', 'nature'], members: [m('มินท์', me, 'owner'), m('พลอย', ploy, 'edit')] });
-  cm.check.forEach(x => x.d = true);
+  cm.check = list(); cm.check.forEach(x => x.d = true);
   cm.spend = [{ id: uid(), t: 'รถไฟไปกลับ', cat: 'move', amt: 2400 }, { id: uid(), t: 'ที่พักสองคืน', cat: 'stay', amt: 2800 }, { id: uid(), t: 'ข้าวซอยสามมื้อ', cat: 'food', amt: 420 }];
   cm.moments = [
     { id: 'mo01', by: 'มินท์', date: addDays(c, 1), text: 'พลอยสั่งข้าวซอยชามที่สองทั้งที่บอกว่าอิ่มแล้ว แล้วก็กินหมดด้วย', mood: 'h11', love: ['พลอย'], at: 1, photo: photoUrl(109, 700) },
