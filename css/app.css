@@ -267,7 +267,7 @@ dialog { border: 0; padding: 0; color: inherit; background: none; } dialog::back
 @keyframes fall { 0% { opacity: 1; transform: none; } 50% { transform: translate(14px, 52%); } 100% { opacity: 1; transform: translate(-6px, 104%); } }
 @keyframes twinkle { 0% { opacity: 1; } 50% { opacity: .15; } }
 @keyframes rise { 0%, 55% { opacity: 0; transform: none; } 60% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34%); } }
-.bob, .empty .sticker, .crew figure > img, .chk-h .sticker { animation: bob 1.4s steps(1) infinite; } .crew figure:nth-child(even) > img { animation-delay: -.7s; }
+.bob, .empty .sticker, .crew figure > img { animation: bob 1.4s steps(1) infinite; } .crew figure:nth-child(even) > img { animation-delay: -.7s; }
 @keyframes bob { 50% { transform: translateY(-4px); } }
 .buddy { float: right; display: flex; align-items: end; gap: 2px; margin: -2px 3px 0 12px; } .buddy .bob { height: 78px; } .buddy .prop { width: 40px; height: 40px; display: flex; align-items: end; justify-content: center; animation: bob 1.4s steps(1) -.7s infinite; } .prop img { max-width: 100%; max-height: 100%; }
 .page-h.split > div:first-child { flex: 1 1 300px; } .page-h::after { content: ""; display: block; clear: both; } .page-h.split::after { display: none; } #ex-title ~ .search { clear: both; }
@@ -491,3 +491,21 @@ html { touch-action: manipulation; }
 .week summary { cursor: pointer; padding: 6px 0; text-decoration: underline; } .week li { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; } .week small { color: var(--soft); }
 .todo li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border-bottom: 2px dashed var(--line); }
 .sheet-foot + .hint { margin-top: 14px; }
+.sug ~ .btn { display: flex; width: max-content; margin: 0 auto 14px; } .sug ~ .more { display: block; width: max-content; margin: 0 auto; }
+.tabs.trip-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin-inline: 0; padding-inline: 3px; }
+.tabs.trip-tabs > * { justify-content: center; }
+.todo label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; }
+.todo input:checked + span { text-decoration: line-through; color: var(--soft); }
+.memo-acts { margin-bottom: 18px; }
+.grip, .love, .stop .ibtn { position: relative; }
+.love { min-width: 44px; }
+.stop .ibtn::after { content: ""; position: absolute; inset: 0 -4px; }
+.grip::after { content: ""; position: absolute; inset: 0 -10px; }
+.eat-dow, .eat-days, .eat-week { gap: 2px; }
+.eat-week:not(:has(.eat-s)) a > span { height: auto; }
+.gover .lv { justify-content: center; margin-bottom: 12px; }
+.pick { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pick:focus-within .btn { outline: 3px solid var(--deep); outline-offset: 3px; }
+.eat-week a { min-height: 44px; align-content: center; }
+.tabs.trip-tabs > * { white-space: nowrap; gap: 5px; padding-inline: 4px; font-size: var(--f-s); }

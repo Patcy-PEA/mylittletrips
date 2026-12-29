@@ -28,8 +28,8 @@ function dashboard() {
   return section('ไปมาแล้วเท่าไหร่', `<div class="dash paper-card">
     <div class="rank"><img class="pix" src="${Pixel.charUrl(S.user.char)}" alt=""><div><h3>${RANKS[ri][1]}</h3><div class="bar" role="progressbar" aria-label="ความคืบหน้าไประดับถัดไป" aria-valuemin="0" aria-valuemax="${nx ? nx[0] : n}" aria-valuenow="${n}"><i style="width:${nx ? n / nx[0] * 100 : 100}%"></i></div>
       <p>${nx ? `อีก ${nx[0] - n} เมืองจะได้เป็น${nx[1]}` : 'ถึงระดับสูงสุดแล้ว ไปต่อได้เรื่อย ๆ'}</p>${s.top ? `<p>แวะ${TYPES[s.top[0]].th}บ่อยที่สุด</p>` : ''}</div></div>
-    <ul class="tiles">${tiles.map(([i, v, l]) => `<li><img src="${SPR[i]}" alt=""><b>${v}</b><span>${l}</span></li>`).join('')}</ul>
-    <h3>สมุดตราประทับ</h3>
+    ${tiles.some(([, v]) => v && v !== '0') ? `<ul class="tiles">${tiles.map(([i, v, l]) => `<li><img src="${SPR[i]}" alt=""><b>${v}</b><span>${l}</span></li>`).join('')}</ul>
+    <h3>สมุดตราประทับ</h3>` : ''}
     <div class="stamps">${cityList().filter(([c]) => S.trips.some(t => t.city === c && phase(t) === 'past')).map(([c, x]) => { const st = cityState(c); return `<button type="button" class="stamp ${st.k}" data-act="stamp" data-c="${c}"><img class="scene" src="${Pixel.scene(stampScene(c), [])}" alt=""><b>${x.th}</b><span>${st.note}</span></button>`; }).join('')}</div>
     ${S.trips.some(t => phase(t) === 'past') ? '' : '<p>จบทริปแรกแล้ว ตราประทับจะขึ้นตรงนี้</p>'}</div>`, ['ดูทริปทั้งหมด', '#/trips']);
 }
