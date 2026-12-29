@@ -11,7 +11,7 @@ VIEWS.home = () => {
   const hero = t ? `<a class="banner" href="#/trip/${t.id}">${live(t.days[0] && phase(t) === 'now' ? t.days[diffDays(t.start, today())].scene : t.city === 'seoul' ? 'bench' : stampScene(t.city), chars(t), `ภาพพิกเซลของ${t.members.map(m => m.name).join('กับ')}ที่${CITIES[t.city].th}`)}
       <div class="banner-t"><h2>${esc(t.name)}</h2><p>${range(t)}</p></div></a>
       <div class="banner-b"><div class="count"><b>${n}</b><span>${txt}</span></div>${first ? `<div class="first"><small>อย่างแรก</small><span><b>${fmtDow(first.date)} ${esc(first.time)}</b> ${esc(first.title)}</span></div>` : ''}<a class="btn" href="#/trip/${t.id}"><span>เปิดแผนทริป</span></a></div>`
-    : empty('suitcase', 'ยังไม่มีทริปถัดไป', 'เลือกเมืองกับวันที่ แล้วเราจะร่างแผนวันแรกให้', link('สร้างทริป', '#/plan', { icon: 'plus' }));
+    : empty('suitcase', 'ยังไม่มีทริปถัดไป', 'เลือกเมืองกับวันที่ แล้วเราจะร่างแผนวันแรกให้', link('สร้างทริป', '#/plan', { icon: 'plus', kind: 'soft' }));
   return { title: 'Home', html: `
   ${installCard()}
   <section class="hero"><div class="hero-l"><p class="hi"><img class="pix" src="${Pixel.faceUrl(S.user.char)}" width="52" height="52" alt=""><span>${hi} ${esc(S.user.name)}<small id="now">${nowText()}</small></span></p>

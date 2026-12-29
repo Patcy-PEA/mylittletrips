@@ -3,8 +3,8 @@ VIEWS.trips = () => {
   const by = p => S.trips.filter(t => phase(t) === p).sort((a, b) => a.start.localeCompare(b.start));
   const card = t => { const [n, txt] = countdown(t); return `<a class="tcard ${phase(t)}" href="#/trip/${t.id}"><img class="scene" src="${Pixel.scene(t.days[Math.min(1, t.days.length - 1)].scene, chars(t))}" alt=""><div><h3>${esc(t.name)}</h3><p>${CITIES[t.city].name} ${range(t)}</p><p class="tc">${n ? `<b>${n}</b>` : ''}${txt}</p>${faces(t)}</div></a>`; };
   const up = [...by('now'), ...by('next')], past = by('past');
-  return { title: 'My Trips', html: `<header class="page-h split"><div><h1>ทริปของฉัน</h1><p>${up.length ? `มี ${up.length} ทริปรออยู่` : 'ยังไม่มีทริปที่รออยู่'}</p></div>${up.length ? link('สร้างทริป', '#/plan', { icon: 'plus' }) : ''}</header>
-    ${up.length ? `<div class="tcards">${up.map(card).join('')}</div>` : empty('suitcase', 'กระเป๋ายังว่าง', 'เลือกเมืองกับวันที่ แล้วเราจะร่างแผนให้ทั้งทริป', link('สร้างทริปแรก', '#/plan', { icon: 'plus' }))}
+  return { title: 'My Trips', html: `<header class="page-h split"><div><h1>ทริปของฉัน</h1><p>${up.length ? `มี ${up.length} ทริปรออยู่` : 'ยังไม่มีทริปที่รออยู่'}</p></div>${up.length ? link('สร้างทริป', '#/plan', { icon: 'plus', kind: 'soft' }) : ''}</header>
+    ${up.length ? `<div class="tcards">${up.map(card).join('')}</div>` : empty('suitcase', 'กระเป๋ายังว่าง', 'เลือกเมืองกับวันที่ แล้วเราจะร่างแผนให้ทั้งทริป', link('สร้างทริปแรก', '#/plan', { icon: 'plus', kind: 'soft' }))}
     ${past.length ? section('ไปมาแล้ว', `<div class="tcards">${past.map(card).join('')}</div>`, ['เปิดความทรงจำ', '#/memories']) : ''}` };
 };
 
