@@ -58,8 +58,8 @@ function generate(t) {
   const n = diffDays(t.start, t.end) + 1, pool = PLACES.filter(p => p.city === t.city), used = new Set();
   const perMeal = t.budget / Math.max(1, n * t.travelers) / 5;
   const score = (p, prev) => p.rating * 2 + p.styles.filter(s => t.prefs.includes(s)).length * 1.6 + (S?.favs.includes(p.id) ? 3 : 0) - (p.cost > perMeal ? Math.min(3, p.cost / perMeal - 1) : 0) - (prev ? Math.min(6, km(prev, p) * .35) : 0);
-  const pick = (types, prev, h) => {
-    const c = pool.filter(p => !used.has(p.id) && p.types.some(x => types.includes(x)) && h >= p.open && h < p.close).sort((a, b) => score(b, prev) - score(a, prev))[0];
+  const pick = (types, prev, h, wd) => {
+    const c = pool.filter(p => !used.has(p.id) && p.types.some(x => types.includes(x)) && h >= p.open && h < p.close && p.week?.[wd] !== 'ปิด').sort((a, b) => score(b, prev) - score(a, prev))[0];
     if (c) used.add(c.id); return c;
   };
   const NEED = [['am', ['brunch', 'bakery', 'coffee'], 9], ['am', ['sight', 'photo'], 10], ['pm', ['restaurant', 'local'], 13], ['pm', ['cafe', 'hidden', 'coffee', 'bakery'], 14], ['eve', ['restaurant', 'local', 'sight', 'photo'], 18]];
@@ -67,7 +67,7 @@ function generate(t) {
   const abroad = CITIES[t.city].country !== 'TH';
   for (const [slot, types, h] of NEED) days.forEach((d, i) => {
     if (abroad && n > 2 && i === 0 && slot === 'am') return;
-    const p = pick(types, prev[i], h);
+    const p = pick(types, prev[i], h, day(addDays(t.start, i)).getDay());
     if (p) { d[slot].push({ id: uid(), pid: p.id, love: [] }); prev[i] = p; }
   });
   days.forEach((d, i) => { d.scene = autoScene(t, d, i, n); d.title = autoTitle(t, d, i, n); });
@@ -151,10 +151,17 @@ function dropDemo() {
   }
   save();
 }
-function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; } if (!S?.user || !Array.isArray(S.trips)) seed(); dropDemo(); newPet(); Object.values(S.cities || {}).forEach(registerCity); Object.values(S.gp || {}).forEach(registerG); }
+/** รูปปกร้านที่ใส่เอง (S.covers: id ร้าน → กุญแจใน Pics) สลับเข้า p.photo เป็น blob URL ให้ทุกหน้าใช้ได้เลย รูปเดิมเก็บไว้ที่ p.stock */
+async function coverPlaces() {
+  PLACES.forEach(p => { if ('stock' in p) { p.photo = p.stock; delete p.stock; } });
+  await Promise.all(Object.entries(S.covers || {}).map(async ([id, key]) => {
+    const url = await Pics.url(key).catch(() => null); if (url && PLACE[id]) { PLACE[id].stock = PLACE[id].photo; PLACE[id].photo = url; }
+  }));
+}
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; } if (!S?.user || !Array.isArray(S.trips)) seed(); dropDemo(); newPet(); Object.values(S.cities || {}).forEach(registerCity); Object.values(S.gp || {}).forEach(registerG); if (Object.keys(S.covers || {}).length) coverPlaces().then(() => render(true)); }
 
 // ---------- Components ----------
-const img = (n, w, alt = '', cls = '', scene = 'cafe') => `<img class="ph ${cls}" src="${n < 0 ? Pixel.scene(scene) : photoUrl(n, w)}" alt="${esc(alt)}" loading="lazy" data-scene="${scene}">`;
+const img = (n, w, alt = '', cls = '', scene = 'cafe') => `<img class="ph ${cls}" src="${typeof n === 'string' ? n : n < 0 ? Pixel.scene(scene) : photoUrl(n, w)}" alt="${esc(alt)}" loading="lazy" data-scene="${scene}">`;
 const pix = (id, size = 28) => `<img class="pix" src="${Pixel.icon(id)}" width="${size}" height="${size}" alt="">`;
 const btn = (label, act, { icon, kind = '', data = {}, type = 'button' } = {}) => `<button type="${type}" class="btn ${kind}"${act ? ` data-act="${act}"` : ''}${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>${icon ? ic(icon, 19) : ''}<span>${label}</span></button>`;
 const link = (label, href, { icon, kind = '' } = {}) => `<a class="btn ${kind}" href="${esc(href)}"${/^https/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${icon ? ic(icon, 19) : ''}<span>${label}</span></a>`;
@@ -162,9 +169,21 @@ const iconBtn = (icon, label, act, data = {}, cls = '') => `<button type="button
 const favBtn = id => { const on = S.favs.includes(id); return `<button type="button" class="ibtn fav" aria-pressed="${on}" aria-label="${on ? 'เอาออกจากที่บันทึก' : 'บันทึก'} ${esc(PLACE[id].name)}" data-act="fav" data-id="${id}">${ic('heart', 21)}</button>`; };
 const rating = p => !p.rating ? '<span class="kind">Google Maps</span>' : `<span class="rate">${starIc}<b>${p.rating.toFixed(1)}</b> <small>(${p.reviews.toLocaleString('en-US')})</small></span>`;
 const price = n => n == null ? '' : n ? `<span class="price" aria-label="ระดับราคา ${n} จาก 4">${'฿'.repeat(n)}<i>${'฿'.repeat(4 - n)}</i></span>` : '<span class="price">เข้าฟรี</span>';
-const hourText = p => p.g ? 'ดูเวลาใน Google Maps' : p.close - p.open >= 24 ? 'เปิดตลอดวัน' : `${clock(p.open)}–${clock(p.close)}`;
+// ร้านจริงมีเวลารายวัน (p.week) ไม่ส่ง date = วันนี้ตามเวลาไทย
+const hourText = (p, date) => {
+  if (!p.week) return p.g || p.web ? 'ดูเวลาใน Google Maps' : p.close - p.open >= 24 ? 'เปิดตลอดวัน' : `${clock(p.open)}–${clock(p.close)}`;
+  const h = p.week[date ? day(date).getDay() : new Date(Date.now() + 7 * 36e5).getUTCDay()];
+  return !h ? 'ดูเวลาใน Google Maps' : date ? (h === 'ปิด' ? 'วันนั้นปิด' : h) : h === 'ปิด' ? 'วันนี้ปิด' : `วันนี้ ${h}`;
+};
+const spendText = ([lo, hi]) => lo ? `${baht(lo)}–${hi.toLocaleString('en-US')}` : `ไม่เกิน ${baht(hi)}`;
 function isOpen(p) { const n = new Date(), h = (n.getUTCHours() + n.getUTCMinutes() / 60 + COUNTRIES[CITIES[p.city].country].tz) % 24; return (h >= p.open && h < p.close) || h + 24 < p.close; }
-const openTag = p => p.g ? '' : `<span class="open ${isOpen(p) ? 'yes' : ''}">${isOpen(p) ? 'เปิดอยู่' : 'ปิดแล้ว'}</span>`;
+function openNow(p) {
+  if (!p.week) return p.g || p.web ? null : isOpen(p);
+  const now = Date.now() + 7 * 36e5, h = p.week[new Date(now).getUTCDay()], at = now / 36e5 % 24;
+  if (!h || h === 'ปิด') return null;
+  return [...h.matchAll(/(\d+):(\d\d)–(\d+):(\d\d)/g)].some(([, a, b, c, d]) => at >= +a + b / 60 && at < (+c + d / 60 || 24));
+}
+const openTag = p => { const o = openNow(p); return o === null ? '' : `<span class="open ${o ? 'yes' : ''}">${o ? 'เปิดอยู่' : 'ปิดแล้ว'}</span>`; };
 const placeCard = p => `<article class="place">
   <a class="place-img" href="#/place/${p.id}" tabindex="-1" aria-hidden="true">${img(p.photo, 640, '', '', p.scene)}</a>${favBtn(p.id)}
   <div class="place-body"><h3><a href="#/place/${p.id}">${esc(p.name)}</a></h3>
@@ -172,7 +191,7 @@ const placeCard = p => `<article class="place">
   <p class="meta">${ic('pin', 16)}<span>${esc(p.addr)}</span></p><p class="meta">${ic('clock', 16)}<span>${hourText(p)} ${openTag(p)}</span></p>
   ${p.sig.length ? `<p class="sig"><b>ต้องสั่ง</b> ${p.sig.map(s => esc(s[0])).join(', ')}</p>` : `<p class="sig">${esc(p.blurb)}</p>`}
   ${btn('เพิ่มลงทริป', 'addToTrip', { icon: 'plus', kind: 'wide', data: { id: p.id } })}</div></article>`;
-const placeMini = p => `<article class="mini"><a href="#/place/${p.id}" class="mini-img" tabindex="-1" aria-hidden="true">${img(p.photo, 420, '', '', p.scene)}</a>${favBtn(p.id)}<h3><a href="#/place/${p.id}">${esc(p.name)}</a></h3><p class="row">${rating(p)}${price(p.price)}</p><p class="sub">${CITIES[p.city].name}, ${esc(p.addr.split(',')[0])}</p></article>`;
+const placeMini = p => `<article class="mini"><a href="#/place/${p.id}" class="mini-img" tabindex="-1" aria-hidden="true">${img(p.photo, 420, '', '', p.scene)}</a>${favBtn(p.id)}<h3><a href="#/place/${p.id}">${esc(p.name)}</a></h3><p class="row">${rating(p)}${price(p.price)}</p><p class="sub">${CITIES[p.city].name}, ${esc(p.area || p.addr.split(',')[0])}</p></article>`;
 const polaroid = (src, cap, href, r = 0, scene) => `<a class="pola" href="${href}" style="--r:${r}deg"><span class="tape"></span>${typeof src === 'number' ? img(src, 480, '', '', scene) : `<img src="${esc(src)}" alt="">`}<b>${esc(cap)}</b></a>`;
 const section = (title, body, more, cls = '') => `<section class="sec ${cls}"><header class="sec-h"><h2>${title}</h2>${more ? `<a class="more" href="${more[1]}">${more[0]}</a>` : ''}</header>${body}</section>`;
 const empty = (stk, title, text, action = '') => `<div class="empty">${sticker(stk)}<h3>${title}</h3><p>${text}</p>${action}</div>`;
@@ -216,7 +235,7 @@ function mountMap(el, pts, { route, onPick, zoom = 13 } = {}) {
     .on('tileerror', () => { if (++bad === 6) { maps = maps.filter(x => x !== m); m.remove(); el.className = 'map'; sketchMap(el, pts, route); } }).addTo(m);
   const ll = pts.map(p => [p.lat, p.lng]);
   if (route && ll.length > 1) L.polyline(ll, { color: '#D995A5', weight: 4, dashArray: '2 10', lineCap: 'round' }).addTo(m);
-  const icon = (p, on) => L.divIcon({ className: '', html: pinHtml(p, on), iconSize: [42, 50], iconAnchor: [21, 48] });
+  const icon = (p, on) => L.divIcon({ className: '', html: pinHtml(p, on), iconSize: [30, 38], iconAnchor: [15, 37] });
   const marks = Object.fromEntries(pts.map(p => [p.id, L.marker([p.lat, p.lng], { icon: icon(p), title: p.label, alt: p.label }).addTo(m).on('click', () => { api.select(p.id, false); onPick?.(p.id); })]));
   pts.length > 1 ? m.fitBounds(ll, { padding: [44, 44], maxZoom: 15 }) : m.setView(ll[0], zoom + 1);
   const api = { map: m, select(id, pan = true) { pts.forEach(p => marks[p.id].setIcon(icon(p, p.id === id)).setZIndexOffset(p.id === id ? 999 : 0)); if (pan) m.panTo(marks[id].getLatLng()); },
@@ -231,4 +250,4 @@ function sketchMap(el, pts, route) {
   return null;
 }
 const pt = (p, num) => ({ id: p.id, lat: p.lat, lng: p.lng, label: p.name, icon: TYPES[p.types[0]].pix, num });
-const gmaps = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+const gmaps = p => `https://www.google.com/maps/dir/?api=1&destination=${p.approx ? encodeURIComponent(`${p.name} ${p.addr}`) : `${p.lat},${p.lng}`}`;

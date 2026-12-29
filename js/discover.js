@@ -1,6 +1,6 @@
 /* หน้า Home, Explore, Place, Food & Cafe, Photo Spots */
 const VIEWS = {}, ACT = {};
-const byPop = (a, b) => b.reviews * b.rating - a.reviews * a.rating;
+const byPop = (a, b) => !!b.web - !!a.web || b.reviews * b.rating - a.reviews * a.rating;
 const isTH = p => +(CITIES[p.city].country === 'TH');
 const has = (...t) => p => p.types.some(x => t.includes(x));
 
@@ -33,7 +33,7 @@ let exPos = null; // ตำแหน่งของฉัน ใช้ตอน�
 const askPos = (ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { exPos = { lat: p.coords.latitude, lng: p.coords.longitude }; ok(); }, no, { timeout: 10000, maximumAge: 300000 }) : no();
 function results() {
   const q = F.q.trim().toLowerCase();
-  return PLACES.filter(p => (!F.city || p.city === F.city) && (!F.type || p.types.includes(F.type)) && (!F.price || p.price <= +F.price) && (!F.rating || p.rating >= +F.rating) && (!F.style || p.styles.includes(F.style)) && (!F.open || isOpen(p))
+  return PLACES.filter(p => (!F.city || p.city === F.city) && (!F.type || p.types.includes(F.type)) && (!F.price || p.price <= +F.price) && (!F.rating || p.rating >= +F.rating) && (!F.style || p.styles.includes(F.style)) && (!F.open || !p.web && isOpen(p))
     && (!q || [p.name, p.addr, p.blurb, CITIES[p.city].name, CITIES[p.city].th, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q)))
     .sort(F.sort === 'near' ? (a, b) => (exPos ? nearBand(km(exPos, a)) - nearBand(km(exPos, b)) : 0) || isTH(b) - isTH(a) || (exPos ? nearRank({ d: km(exPos, a), rating: a.rating }, { d: km(exPos, b), rating: b.rating }) : byPop(a, b)) : { rating: (a, b) => b.rating - a.rating, cheap: (a, b) => a.cost - b.cost }[F.sort] || byPop);
 }
@@ -122,17 +122,18 @@ const SUBMIT = {
 const trip = id => S.trips.find(t => t.id === id);
 
 // ---------- Place ----------
+const weekList = p => p.week ? `<details class="week"><summary>ดูทั้งสัปดาห์</summary><ul class="plain">${['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'].map((n, i) => `<li><span>${n}</span>${p.week[i] || 'ดูใน Google Maps'}</li>`).join('')}</ul><small>จาก Google Maps ณ 29 ธ.ค. 2026</small></details>` : '';
 VIEWS.place = id => {
   const p = PLACE[id]; if (!p) return notFound();
   const c = CITIES[p.city], near = PLACES.filter(x => x.city === p.city && x.id !== id).sort((a, b) => km(p, a) - km(p, b)).slice(0, 4), spot = PHOTO_SPOTS.find(s => s.id === id);
-  return { title: p.name, back: `#/explore?city=${p.city}`, html: `<article class="detail"><div class="gal">${p.photo < 0 ? `<div class="gal-g">${img(-1, 0, '', '', p.scene)}</div>` : `<button type="button" data-act="viewer" data-list="${p.photo},${near.find(x => x.photo >= 0)?.photo ?? p.photo}" data-i="0" aria-label="ดูรูปเต็มจอ">${img(p.photo, 1200, p.name, '', p.scene)}</button>`}</div>
+  return { title: p.name, back: `#/explore?city=${p.city}`, html: `<article class="detail"><div class="gal">${p.stock !== undefined ? `<div class="gal-g">${img(p.photo, 0, p.name, '', p.scene)}</div>` : p.photo < 0 ? `<div class="gal-g">${img(-1, 0, '', '', p.scene)}</div>` : `<button type="button" data-act="viewer" data-list="${p.photo},${near.find(x => typeof x.photo === 'number' && x.photo >= 0)?.photo ?? p.photo}" data-i="0" aria-label="ดูรูปเต็มจอ">${img(p.photo, 1200, p.name, '', p.scene)}</button>`}${favBtn(id)}<div class="cv-acts"><label class="btn ghost">${ic('image', 19)}<span>${p.stock === undefined ? 'ใส่รูปปกเอง' : 'เปลี่ยนรูปปก'}</span><input class="vh" type="file" accept="image/*" id="cv-up"></label>${p.stock === undefined ? '' : btn('เอารูปออก', 'coverOff', { kind: 'ghost', data: { id } })}</div></div>
     <div class="detail-b"><p class="row kinds">${p.types.map(t => `<a href="#/explore?type=${t}&city=${p.city}">${pix(TYPES[t].pix, 22)}${TYPES[t].th}</a>`).join('')}</p><h1>${esc(p.name)}</h1><p class="row">${rating(p)}${price(p.price)}</p><p class="lead">${esc(p.blurb)}</p>
-    <div class="acts">${btn('เพิ่มลงทริป', 'addToTrip', { icon: 'plus', data: { id } })}${favBtn(id)}${link('นำทาง', gmaps(p), { icon: 'nav', kind: 'ghost' })}${p.g || p.types.includes('sight') ? link('รีวิวใน Google Maps', gPlaceUrl(p), { icon: 'map', kind: 'ghost' }) : ''}</div>
-    <dl class="facts"><div><dt>${ic('pin', 18)}ที่อยู่</dt><dd>${esc(p.addr)}, ${c.name}</dd></div><div><dt>${ic('clock', 18)}เวลา</dt><dd>${hourText(p)} ${openTag(p)}</dd></div><div><dt>${ic('wallet', 18)}ต่อคน</dt><dd>${p.cost ? `ราว ${baht(p.cost)}` : 'ไม่มีค่าใช้จ่าย'}</dd></div></dl>
+    <div class="acts">${btn('เพิ่มลงทริป', 'addToTrip', { icon: 'plus', data: { id } })}${link('นำทาง', gmaps(p), { icon: 'nav', kind: 'ghost' })}${p.g || p.web || p.types.includes('sight') ? link(p.web ? 'ดูรูปจริงและรีวิวใน Google Maps' : 'รีวิวใน Google Maps', gPlaceUrl(p), { icon: 'map', kind: 'ghost' }) : ''}</div>
+    <dl class="facts"><div><dt>${ic('pin', 18)}ที่อยู่</dt><dd>${esc(p.addr)}${p.area ? '' : `, ${c.name}`}</dd></div><div><dt>${ic('clock', 18)}เวลา</dt><dd>${hourText(p)} ${openTag(p)}${weekList(p)}</dd></div><div><dt>${ic('wallet', 18)}ต่อคน</dt><dd>${p.spend ? spendText(p.spend) : p.cost ? `ราว ${baht(p.cost)}` : p.g || p.web ? 'ดูราคาใน Google Maps' : 'ไม่มีค่าใช้จ่าย'}</dd></div></dl>
     ${p.sig.length ? `<h2>เมนูเด่น</h2><ul class="menu">${p.sig.map(s => `<li><span>${esc(s[0])}</span><i></i><b>${baht(s[1])}</b></li>`).join('')}</ul>` : ''}
     ${spot ? `<a class="tipcard" href="#/photo/${id}">${sticker('camera')}<span><b>มีคู่มือถ่ายรูปที่นี่</b>แสงสวย ${spot.light[0]}:00–${spot.light[1]}:00 พร้อม ${spot.poses.length} ท่าโพส</span></a>` : ''}</div>
-    <div class="detail-m"><div class="map"></div></div></article>${section('เดินต่อใกล้ ๆ', `<div class="rail minis">${near.map(placeMini).join('')}</div>`)}`,
-    mount() { mountMap($('.map'), [pt(p), ...near.map(x => pt(x))], { onPick: i => i !== id && go(`#/place/${i}`) })?.select(id); } };
+    ${p.approx ? '' : '<div class="detail-m"><div class="map"></div></div>'}</article>${section('เดินต่อใกล้ ๆ', `<div class="rail minis">${near.map(placeMini).join('')}</div>`)}`,
+    mount() { $('#cv-up').onchange = e => setCover(id, e.target.files[0]); if (!p.approx) mountMap($('.map'), [pt(p), ...near.map(x => pt(x))], { onPick: i => i !== id && go(`#/place/${i}`) })?.select(id); } };
 };
 
 // ---------- Food & Cafe ----------
@@ -168,6 +169,21 @@ function photoDetail(id) {
     ${section('ท่าที่เข้ากับที่นี่', `<div class="poses">${s.poses.map(i => poseCard(i, POSES[i])).join('')}</div>`)}` };
 }
 /** ดูรูปเต็มจอ เลื่อนซ้ายขวา และเปิดเส้นท่าโพสทับภาพ */
+async function setCover(id, file) {
+  if (!file) return;
+  try {
+    const data = await readPhoto(file, 1200), key = 'f' + uid(), old = S.covers?.[id];
+    await Pics.put(key, await (await fetch(data)).blob());
+    (S.covers ||= {})[id] = key;
+    if (!save()) { if (old) S.covers[id] = old; else delete S.covers[id]; return; }
+    if (old) await Pics.del([old]);
+    await coverPlaces(); render(true); toast('ใส่รูปปกแล้ว');
+  } catch (x) { toast(x.message || 'ใส่รูปไม่สำเร็จ', 'bad'); }
+}
+ACT.coverOff = async el => {
+  const id = el.dataset.id, old = S.covers?.[id]; if (!old) return;
+  delete S.covers[id]; save(); await coverPlaces(); await Pics.del([old]); render(true); toast('เอารูปออกแล้ว');
+};
 ACT.viewer = el => {
   const list = el.dataset.list.split(',').map(Number); let i = +el.dataset.i, on = !!el.dataset.pose; const pose = el.dataset.pose;
   const d = dlg(); d.className = 'viewer';

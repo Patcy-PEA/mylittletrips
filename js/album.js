@@ -81,7 +81,7 @@ Object.assign(ACT, {
   delAlbumYes(el) { const a = album(el.dataset.id); S.albums = albums().filter(x => x !== a); save(); Pics.del(a.pics.map(p => p.id)).catch(() => {}); closeSheet(); go('#/memories?tab=albums'); toast('ลบอัลบั้มแล้ว'); },
 });
 /** ล้างไฟล์ที่ไม่มีอัลบั้มไหนใช้แล้ว ทำเฉพาะตอนข้อมูลอัลบั้มโหลดมาครบ */
-const fileIds = () => [...S.polas.flatMap(p => [!p.url && p.id, p.ed && `st-${p.id}`]).filter(Boolean), ...(S.foods || []).map(f => f.id), ...albums().flatMap(a => a.pics.map(p => p.id)), ...S.trips.flatMap(t => [t.cover, t.made?.photo, ...t.days.flatMap(d => [d.photo, d.made?.photo]), ...[...t.bookings, ...t.days.flatMap(itemsOf)].flatMap(x => (x.files || []).map(f => f.id))].filter(Boolean))];
+const fileIds = () => [...S.polas.flatMap(p => [!p.url && p.id, p.ed && `st-${p.id}`]).filter(Boolean), ...(S.foods || []).map(f => f.id), ...Object.values(S.covers || {}), ...albums().flatMap(a => a.pics.map(p => p.id)), ...S.trips.flatMap(t => [t.cover, t.made?.photo, ...t.days.flatMap(d => [d.photo, d.made?.photo]), ...[...t.bookings, ...t.days.flatMap(itemsOf)].flatMap(x => (x.files || []).map(f => f.id))].filter(Boolean))];
 // โพลารอยด์: รูปอยู่ใน Pics (ใบเก่ายังมี url ในตัว) ข้อมูลไว้แก้ต่อเก็บที่ st-<id>
 const polaImg = (p, extra = '') => `<img ${p.url ? `src="${esc(p.url)}"` : `data-pic="${p.id}"`} alt="${esc(p.cap || 'โพลารอยด์')}"${extra}>`;
 async function savePola(c, meta, state, old) {

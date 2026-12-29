@@ -1,7 +1,7 @@
 /* แดชบอร์ดหน้าแรก: ไปมาแล้วเท่าไหร่ นับจากทริปในเครื่อง */
 const HOME_BASE = { lat: 13.745, lng: 100.51 }; // กรุงเทพฯ
 const RANKS = [[0, 'กำลังจัดกระเป๋า'], [1, 'นักเที่ยวฝึกหัด'], [3, 'นักเที่ยวตัวจิ๋ว'], [5, 'นักสะสมเมือง'], [7, 'นักเดินทางตัวจริง']];
-const STAMP_SCENE = { seoul: 'palace', jeju: 'field', kyoto: 'torii', tokyo: 'tower', chiangmai: 'elephant', bangkok: 'bangkok', krabi: 'longtail' };
+const STAMP_SCENE = { seoul: 'palace', jeju: 'field', kyoto: 'torii', tokyo: 'tower', chiangmai: 'elephant', bangkok: 'bangkok', krabi: 'longtail', nakhonpathom: 'wat', samutsakhon: 'longtail', suphanburi: 'field', chonburi: 'longtail' };
 const stampScene = c => STAMP_SCENE[c] || { TH: 'beach', JP: 'sakurabridge', KR: 'dusk' }[CITIES[c].country] || 'viewpoint';
 
 function travelStats() {

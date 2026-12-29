@@ -71,7 +71,7 @@ function nearBox() {
   if (near.busy) return `<div class="paper-card near-c" role="status"><p>กำลังหาคาเฟ่ใกล้คุณ</p></div>`;
   if (near.err) return `<div class="paper-card near-c" role="status"><p>${esc(near.err)}</p>${btn('ลองอีกครั้ง', 'nearFind', { kind: 'soft' })}</div>`;
   const { at, q, list } = near, maps = `https://www.google.com/maps/search/${encodeURIComponent(q || NEAR_Q[near.type] || 'cafe')}/@${at.lat},${at.lng},14z`;
-  const rows = list.map(p => `<li><span><b>${esc(p.name)}</b>${nearAway(p.d)}${p.rating ? ` · ${p.rating.toFixed(1)} ดาว` : ''}<small>${esc(p.addr)}</small></span><span class="acts">${link('แผนที่', p.url, { kind: 'ghost' })}</span></li>`).join('');
+  const rows = list.map(p => `<li><span><b>${esc(p.name)}</b>${p.approx ? 'ราว ' : ''}${nearAway(p.d)}${p.rating ? ` · ${p.rating.toFixed(1)} ดาว` : ''}<small>${esc(p.addr)}</small></span><span class="acts">${link('แผนที่', p.url, { kind: 'ghost' })}</span></li>`).join('');
   return `${q ? `<p class="hint">ผลค้นหา “${esc(q)}” ใกล้คุณ เรียงจากใกล้ก่อน แล้วตามคะแนน</p>` : ''}${list.length ? `<ul class="paper-card near-l">${rows}</ul>` : `<div class="paper-card near-c"><p>ยังไม่มีร้านในแอปที่อยู่ในระยะ 10 กม.</p></div>`}
     <div class="acts">${link(q ? 'ค้นต่อใน Google Maps' : `ดู${TYPES[near.type]?.th || 'คาเฟ่'}รอบตัวใน Google Maps`, maps, { icon: 'pin', kind: 'ghost' })}${btn('หาใหม่', 'nearFind', { kind: 'ghost' })}</div>`;
 }
@@ -84,7 +84,7 @@ const nearMemo = new Map(), nearType = () => $('#ex-out') ? F.type : '';
 const nearSync = () => { if ($('#ex-out') && near?.at && !near.busy && near.type !== F.type) nearFind(); else nearPaint(); };
 const nearPaint = () => { const o = $('#near'); if (o) o.innerHTML = nearBox(); };
 function nearSearch(at, q, type) {
-  return { list: PLACES.filter(q ? p => [p.name, p.addr, p.blurb, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q.toLowerCase()) : type ? has(type) : has('cafe', 'bakery', 'coffee')).filter(p => p.lat != null).map(p => ({ name: p.name, rating: p.rating, addr: p.addr, url: gPlaceUrl(p), d: km(at, p) })) };
+  return { list: PLACES.filter(q ? p => [p.name, p.addr, p.blurb, ...p.types.map(t => TYPES[t].th), ...p.sig.map(s => s[0])].join(' ').toLowerCase().includes(q.toLowerCase()) : type ? has(type) : has('cafe', 'bakery', 'coffee')).filter(p => p.lat != null).map(p => ({ name: p.name, rating: p.rating, addr: p.addr, url: gPlaceUrl(p), d: km(at, p), approx: p.approx })) };
 }
 ACT.nearFind = () => nearFind(near?.q);
 function nearFind(q) {
